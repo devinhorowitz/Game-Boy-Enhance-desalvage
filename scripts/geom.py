@@ -72,8 +72,16 @@ def collect(board):
             shape = shp.group(1) if shp else "rect"
             cr = min(w,h)*float(rr.group(1)) if rr else (min(w,h)/2 if shape=="circle" else 0.0)
             layers = lay.group(1) if lay else ""
+            # THE STORED PAD ANGLE IS ABSOLUTE, not local: KiCad folds the
+            # footprint rotation in when it writes the file. MouseBiteLabs' own
+            # R1 proves it -- footprint at -90, pads stored 270. Adding rot again
+            # gave 180 for every angled pad on a rotated footprint, so their
+            # sizes never swapped: U6's 0.35 mm-wide MSOP pads measured 1.625 mm
+            # wide for as long as this file has existed. A pad with no angle
+            # token inherits the footprint's.
+            eff = pang if m.group(4) else rot
             pads.append((f"{fp.ref}.{m.group(1)}", x, y, w/2, h/2, cr,
-                         layers, net.group(2) if net else None, (rot + pang) % 360))
+                         layers, net.group(2) if net else None, eff % 360))
     return segs, vias, pads
 
 def _p2s(px,py,ax,ay,bx,by):

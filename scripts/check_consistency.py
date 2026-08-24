@@ -892,7 +892,11 @@ FIDUCIAL_PAD_CLEARANCE = "(clearance 0.55)"
 #
 #                edge  keepout  copper   mask   crtyd
 FIDUCIAL_SITES = (
-    ("FID1", 3.122, 9.000, 2.260, 9.000, 9.000),
+    # FID1's copper figure moved 2.260 -> 2.332 on 2026-08-24 when geom.collect
+    # stopped double-rotating angled pads: the nearest copper to FID1 is an angled
+    # pad that had been measured at its unrotated width. The fiducial never moved;
+    # the ruler was wrong.
+    ("FID1", 3.122, 9.000, 2.332, 9.000, 9.000),
     ("FID2", 9.000, 9.000, 1.837, 9.000, 2.220),
     ("FID3", 2.939, 2.707, 2.001, 9.000, 4.584),
     ("FID4", 3.310, 4.594, 2.260, 9.000, 9.000),
@@ -2231,12 +2235,14 @@ def check_native_board():
     # ---- 2. the reader-side contract, from the file alone -------------------------
     fps = {f.ref: f for f in kisexp.footprints(b)}
     gone = [r for r in bn.DELETE if r in fps]
-    flips = [r for r in ("R1", "R41", "C7") if not fps[r].dnp] +             (["C7A"] if fps["C7A"].dnp or fps["C7A"].value != "0.1u" else [])
+    flips = [r for r in bn.MAKE_DNP if not fps[r].dnp] + (
+        ["C7A"] if fps["C7A"].dnp or fps["C7A"].value != "0.1u" else [])
     if gone or flips:
         err(f"deletions/population flips not honoured: still present {gone}, "
             f"wrong population {flips}")
     else:
-        ok(f"{len(bn.DELETE)} footprints deleted; R1/R41/C7 DNP and C7A fitted at 0.1u")
+        ok(f"{len(bn.DELETE)} footprints deleted; {'/'.join(bn.MAKE_DNP)} DNP "
+           "and C7A fitted at 0.1u")
 
     nets = kisexp.nets_by_name(b)
     bad = []
@@ -2280,10 +2286,12 @@ def check_native_board():
     for ref, kind, _v, _tx, _ty, _rot, netmap, _d in bn.PARTS:
         fp = fps[ref]
         x, y, rot = fp.at
-        win = bn.WINDOW.get(ref, bn.SEARCH)
-        x0, x1, y0, y1 = win[0] - 4, win[1] + 4, win[2] - 4, win[3] + 4
-        P = [(r, net, px - hw, px + hw, py - hh, py + hh)
-             for r, px, py, hw, hh, _cr, lay, net, _a in pads
+        x0, x1, y0, y1 = (bn.SEARCH[0] - 4, bn.SEARCH[1] + 4,
+                          bn.SEARCH[2] - 4, bn.SEARCH[3] + 4)
+        P = [(r, net,
+              px - (hh if a % 180 == 90 else hw), px + (hh if a % 180 == 90 else hw),
+              py - (hw if a % 180 == 90 else hh), py + (hw if a % 180 == 90 else hh))
+             for r, px, py, hw, hh, _cr, lay, net, a in pads
              if "F.Cu" in lay and x0 < px < x1 and y0 < py < y1
              and r.split(".")[0] != ref]
         V = [(vx, vy, 0.35, net) for vx, vy, net in vias

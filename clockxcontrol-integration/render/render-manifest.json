@@ -8,7 +8,7 @@
   "views": {
     "agbm02_back.png": {
       "caption": "B.Cu, 11 object(s) ringed in a foreign pour",
-      "pixels": "293d55ec0fbf7a01",
+      "pixels": "16ac1b031b9f7557",
       "size": [
         1471,
         894
@@ -16,7 +16,7 @@
     },
     "agbm02_cxc_1to1_600dpi.png": {
       "caption": "1:1 print sheet at 600 dpi with a 10 mm ruler",
-      "pixels": "315cf7d4b165e813",
+      "pixels": "d1cf89b5ff9462dd",
       "size": [
         594,
         682
@@ -24,7 +24,7 @@
     },
     "agbm02_cxc_diff.png": {
       "caption": "all layers, this fork's copper at full value, 22 ringed",
-      "pixels": "e13b286a7eafb5f0",
+      "pixels": "c7378228f2b3b542",
       "size": [
         1471,
         928
@@ -32,7 +32,7 @@
     },
     "agbm02_cxc_fit.png": {
       "caption": "module fit at 46 px/mm, 3 landed, 3 not",
-      "pixels": "2d8e9399802c7e43",
+      "pixels": "bc2aecbbcdb7bd8c",
       "size": [
         1028,
         836
@@ -48,7 +48,7 @@
     },
     "agbm02_cxc_placement.png": {
       "caption": "module window at 34 px/mm, 10 ringed",
-      "pixels": "227b1084a8581275",
+      "pixels": "d77386105d904628",
       "size": [
         859,
         977
@@ -56,7 +56,7 @@
     },
     "agbm02_front.png": {
       "caption": "F.Cu, 19 object(s) ringed in a foreign pour",
-      "pixels": "d20efbea85ef4ead",
+      "pixels": "e8232bc88f1c7fba",
       "size": [
         1471,
         894
@@ -64,7 +64,7 @@
     },
     "agbm02_pin1_back.png": {
       "caption": "back: 23 rotation-sensitive part(s), 1 polarised",
-      "pixels": "6ba93d330b84977b",
+      "pixels": "edd7674eeca2c776",
       "size": [
         1471,
         924
@@ -72,7 +72,7 @@
     },
     "agbm02_pin1_front.png": {
       "caption": "front: 16 rotation-sensitive part(s), 6 polarised",
-      "pixels": "48d846fc8c443336",
+      "pixels": "244432822165af2c",
       "size": [
         1471,
         924

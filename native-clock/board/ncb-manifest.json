@@ -1,89 +1,89 @@
 {
- "output": "ad4c3564e93962df",
+ "output": "081e51a80a88c520",
  "placements": {
   "C81": {
-   "min_clearance_mm": 0.392,
+   "min_clearance_mm": 0.78,
    "rot": 90,
-   "x": 38.596,
-   "y": -56.438
+   "x": 42.625,
+   "y": -50.418
   },
   "C82": {
-   "min_clearance_mm": 0.21,
+   "min_clearance_mm": 0.254,
    "rot": 90,
-   "x": 44.29,
-   "y": -61.418
+   "x": 45.993,
+   "y": -61.204
   },
   "C84": {
-   "min_clearance_mm": 0.206,
-   "rot": 90,
-   "x": 91.544,
-   "y": -40.624
+   "min_clearance_mm": 0.204,
+   "rot": 0,
+   "x": 45.162,
+   "y": -48.771
   },
   "DL3": {
-   "min_clearance_mm": 0.375,
-   "rot": 0,
-   "x": 85.6,
-   "y": -40.3
+   "min_clearance_mm": 0.475,
+   "rot": 90,
+   "x": 46.1,
+   "y": -51.2
   },
   "JP5": {
-   "min_clearance_mm": 0.249,
+   "min_clearance_mm": 0.214,
    "rot": 90,
-   "x": 93.849,
-   "y": -41.55
+   "x": 37.739,
+   "y": -49.153
   },
   "R80": {
-   "min_clearance_mm": 0.915,
+   "min_clearance_mm": 0.219,
    "rot": 90,
-   "x": 43.018,
-   "y": -53.713
+   "x": 40.7,
+   "y": -49.4
   },
   "R81": {
-   "min_clearance_mm": 0.745,
+   "min_clearance_mm": 0.21,
    "rot": 90,
-   "x": 44.28,
-   "y": -53.8
+   "x": 40.698,
+   "y": -62.349
   },
   "R82": {
-   "min_clearance_mm": 0.717,
-   "rot": 90,
-   "x": 84.942,
-   "y": -47.079
-  },
-  "R83": {
-   "min_clearance_mm": 0.207,
-   "rot": 90,
-   "x": 41.743,
-   "y": -62.577
-  },
-  "R84": {
-   "min_clearance_mm": 0.304,
-   "rot": 90,
-   "x": 84.942,
-   "y": -43.379
-  },
-  "TP86": {
-   "min_clearance_mm": 0.212,
-   "rot": 0,
-   "x": 94.763,
-   "y": -43.765
-  },
-  "U19": {
    "min_clearance_mm": 0.205,
    "rot": 90,
-   "x": 41.0,
-   "y": -58.15
+   "x": 39.2,
+   "y": -60.7
+  },
+  "R83": {
+   "min_clearance_mm": 0.221,
+   "rot": 90,
+   "x": 44.721,
+   "y": -60.43
+  },
+  "R84": {
+   "min_clearance_mm": 0.226,
+   "rot": 90,
+   "x": 41.974,
+   "y": -63.22
+  },
+  "TP86": {
+   "min_clearance_mm": 0.238,
+   "rot": 0,
+   "x": 39.2,
+   "y": -49.4
+  },
+  "U19": {
+   "min_clearance_mm": 0.325,
+   "rot": 90,
+   "x": 43.7,
+   "y": -54.85
   },
   "U20": {
-   "min_clearance_mm": 0.477,
+   "min_clearance_mm": 0.3,
    "rot": 0,
-   "x": 89.3,
-   "y": -45.2
+   "x": 39.8,
+   "y": -57.25
   },
   "Y1": {
-   "min_clearance_mm": 0.221,
+   "min_clearance_mm": 0.217,
    "rot": 0,
-   "x": 40.23,
-   "y": -53.138
+   "x": 40.25,
+   "y": -53.2
   }
  },
  "source_cxc": "b6f9b61e566f3245"

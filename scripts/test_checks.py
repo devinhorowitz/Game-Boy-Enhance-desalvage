@@ -596,8 +596,16 @@ def main():
                  f" -> no error contained {want!r} (got {errs or 'nothing'})"))
         return 0 if hit else 1
 
+    def _at_line(board, ref):
+        # the part's own stored position -- mutations must not hardcode layout
+        import kisexp
+        fp = next(f for f in kisexp.footprints(board) if f.ref == ref)
+        x, y, rot = fp.at
+        return f"(at {x:g} {y:g}{f' {rot:g}' if rot else ''})"
+
     def _nudge_u19(b):
-        return b.replace("(at 41.0 -58.15 90)", "(at 41.1 -58.15 90)", 1)
+        at = _at_line(b, "U19")
+        return b.replace(at, at.replace("(at ", "(at 1", 1), 1)   # shift x by 100
 
     def _steal_a_net(b):
         # the three-tab form is a PAD's net line; one tab is the declaration table,
@@ -614,7 +622,7 @@ def main():
         return b[:a] + b[e - 1:]
 
     def _park_r83_on_a_gnd_via(b):
-        return b.replace("(at 41.743 -62.577 90)", "(at 43.25 -61.25 90)", 1)
+        return b.replace(_at_line(b, "R83"), "(at 43.25 -61.25 90)", 1)
 
     for _l, _f, _w, _s in (
             ("[22] a new part moves and the generator is not re-run",

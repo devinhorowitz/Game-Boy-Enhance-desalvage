@@ -72,23 +72,17 @@ BODY_GAP = 0.25    # body-to-body gap between NEW parts (routing room for the hu
 # check enforces them; this box only keeps the search from wandering off entirely.
 SEARCH = (36.8, 47.4, -64.6, -47.9)      # x0, x1, y0(top/north), y1(bottom/south)
 
-# The MCU does not fit the pocket, and that is PROVEN, not assumed: an exhaustive
-# joint enumeration of every legal (U19, Y1, U20) site triple at a 0.25 mm body gap
-# returned the empty set -- the TSSOP body plus the clock core exceeds the via-free
-# area between MouseBiteLabs' fences. So the MCU takes the zone the ClockxControl
-# module itself occupied. The precedent is exact: the module received these same
-# slow signals (buttons, power, a clock line) across the board in this very zone,
-# and every U20 signal tolerates the distance -- I2C at 100 kHz, DC button senses,
-# an open-drain reset hold. Only the crystal and the CLK0 run care about length,
-# and those stay in the pocket with U19.
-EAST = (84.0, 102.5, -52.5, -35.0)
-WINDOW = {"U20": EAST, "R82": EAST, "R84": EAST, "DL3": EAST,
-          "TP86": EAST, "JP5": EAST, "C84": EAST}
+# EVERY part lives in the pocket. The TSSOP-14 could not -- an exhaustive joint
+# enumeration proved no legal (U19, Y1, U20-TSSOP) triple existed, and revision A
+# of this generator exiled the MCU to the module's old shelf. The VQFN-20 package
+# swap and two released stitching vias are what bring it home: the whole
+# subassembly now fits where the crystal sat, and the shelf returns to
+# MouseBiteLabs' stock state, reserved for whatever mod needs it next.
 
 # ---------------------------------------------------------------------------- parts
 # Deleted outright: the module, its three wire landings, and the crystal set whose
 # job this block takes over. Their LANDS go too -- the pocket is the point.
-DELETE = ("MOD1", "TP83", "TP84", "TP85", "X1", "C3", "C4")
+DELETE = ("MOD1", "TP83", "TP84", "TP85", "X1", "C3", "C4", "C7")
 
 # Marked DNP: R1 bridges the driven CK1 to U1's oscillator OUTPUT pin and R41 hangs a
 # stub net off CK2; whether U1's on-chip inverter tolerates either with a driven clock
@@ -96,7 +90,7 @@ DELETE = ("MOD1", "TP83", "TP84", "TP85", "X1", "C3", "C4")
 # own coordinate by POPULATION, not by copper: the displaced C7 goes DNP and the stock-
 # position C7A -- which exists precisely to preserve his landmark -- becomes the fitted
 # one. No track moves.
-MAKE_DNP = ("R1", "R41", "C7")
+MAKE_DNP = ("R1", "R41")
 MAKE_FITTED = ("C7A",)
 
 NEW_NETS = ("NCB_VDD", "NCB_SDA", "NCB_SCL", "NCB_CLK0",
@@ -120,12 +114,12 @@ NEW_NETS = ("NCB_VDD", "NCB_SDA", "NCB_SCL", "NCB_CLK0",
 #           GND ties (the displaced C7 stays on the board as DNP), and the U1
 #           pin-39 pour fix, which has nothing to do with the module
 CXC_COPPER = {"/CPU/TP2": "delete", "/CPU/TP9": "delete", "/CPU/TP8": "delete",
-              "CXC_CLK": "delete", "VDD3": "delete",
-              "/CPU/CK1": "keep", "VDD35": "keep", "GND": "by-coords"}
-CXC_GND_DELETE = {(101.0, -37.95, 100.2, -37.15), (100.2, -37.15, 100.2, -35.3)}
-CXC_GND_KEEP = {(92.325, -37.4, 93.3, -38.7),     # C7's ground tie ...
-                (93.3, -38.7),                    # ... and its via
-                (74.34, -47.12, 76.7, -46.925)}   # the U1 pin-39 pour fix
+              "CXC_CLK": "delete", "VDD3": "delete", "VDD35": "delete",
+              "/CPU/CK1": "keep", "GND": "by-coords"}
+CXC_GND_DELETE = {(101.0, -37.95, 100.2, -37.15), (100.2, -37.15, 100.2, -35.3),
+                  (92.325, -37.4, 93.3, -38.7),   # C7's ground tie dies with C7 ...
+                  (93.3, -38.7)}                  # ... and so does its via
+CXC_GND_KEEP = {(74.34, -47.12, 76.7, -46.925)}   # the U1 pin-39 pour fix stays
 
 # MouseBiteLabs' own crystal copper that dies with X1/C3/C4, by exact endpoints
 # (all 0.25 mm F.Cu; every entry must be found or the build fails). Net 4 goes
@@ -144,36 +138,49 @@ BASE_CK1_DELETE = {(41.8, -60.92898, 41.694064, -61.034916),   # X1 pad-1 spur
                    (43.925, -59.725, 43.35, -60.3),            # dangling on the base too
                    (45.9, -59.725, 45.9, -59.6)}               # C3 land stub
 BASE_VIA_DELETE = {("/CPU/CK1", (41.7, -59.226)),              # the X1 pad-1 via
-                   ("Net-(C4-Pad1)", (41.7, -54.4))}           # the X1 pad-2 via
+                   ("Net-(C4-Pad1)", (41.7, -54.4)),           # the X1 pad-2 via
+                   # Two of MouseBiteLabs' ten pocket GND stitching vias. Releasing
+                   # them is what makes room for the MCU package in the pocket, and
+                   # it follows the fork's own precedent: build_board drops two of
+                   # his VDD2 stitching vias for the module landing, ledgered the
+                   # same way. The stitching they provided comes back better in
+                   # routing -- the VQFN's exposed GND pad takes thermal vias per
+                   # its own land pattern (0.3 mm at 1.0 mm pitch).
+                   ("GND", (41.75, -57.4)),
+                   ("GND", (44.0, -57.4))}
 SPLICE = (43.2, -60.3, 43.35, -60.3)                           # net /CPU/CK1, F.Cu, 0.25
 
 # (ref, kind, value, target x, target y, rot, {pad: net}, description)
 # Net None = deliberately unconnected. Targets are wishes; the solver has the vote.
 PARTS = [
-    ("U19", "msop10", "SI5351A-B-GT", 41.00, -58.15, 90, {
+    ("U19", "msop10", "SI5351A-B-GT", 43.70, -54.85, 90, {
         "1": "NCB_VDD", "2": "NCB_XA", "3": "NCB_XB", "4": "NCB_SCL",
         "5": "NCB_SDA", "6": None, "7": "NCB_VDD", "8": "GND",
         "9": None, "10": "NCB_CLK0"},
      "I2C clock generator; drives CK1 through R83 and JP4. Pinout per Si5351 Rev 1.3 "
      "Table 20. CLK1/CLK2 unbonded in firmware and unconnected here."),
-    ("Y1", "xtal3225", "25.000MHz", 40.40, -53.50, 0, {
+    ("Y1", "xtal3225", "25.000MHz", 40.25, -53.20, 0, {
         "1": "NCB_XA", "2": "GND", "3": "NCB_XB", "4": "GND"},
      "ECS-250-8-33-JGN-TR, CL 8 pF, ESR <= 40 ohm -- inside AN551's crystal spec. "
      "Alternate: Kyocera CX3225GB25000D0HPQCC, same CL. Pads 1/3 are the crystal "
      "and interchangeable; 2/4 are the lid ground."),
-    ("U20", "tssop14", "ATTINY1624-XU", 89.30, -45.20, 0, {
-        "1": "NCB_VDD", "2": "/CPU/LRST", "3": "/CPU/TP4", "4": "/CPU/TP5",
-        "5": "/CPU/TP7", "6": "NCB_LED", "7": "/~{RESET}", "8": "NCB_SDA",
-        "9": "NCB_SCL", "10": "NCB_UPDI", "11": None, "12": None,
-        "13": None, "14": "GND"},
-     "Speed-control MCU. Pin map per ATtiny1624 DS40002234A Table 3-1: PB1/SDA=8, "
-     "PB0/SCL=9, PA0/UPDI=10. PB2 (pin 7) is the open-drain reset hold onto "
-     "MouseBiteLabs' own /~{RESET} net; PA4 (pin 2) listens to his U15 decoder."),
-    ("JP5", "r0603", "0R", 38.30, -62.40, 90, {"1": "VDD3", "2": "NCB_VDD"},
+    ("U20", "vqfn20", "ATTINY1626-MU", 39.80, -57.25, 0, {
+        "1": None, "2": None, "3": "GND", "4": "NCB_VDD", "5": "/CPU/LRST",
+        "6": "/CPU/TP4", "7": "/CPU/TP5", "8": "/CPU/TP7", "9": None,
+        "10": None, "11": "NCB_LED", "12": "/~{RESET}", "13": "NCB_SDA",
+        "14": "NCB_SCL", "15": None, "16": None, "17": None, "18": None,
+        "19": "NCB_UPDI", "20": None, "21": "GND"},
+     "Speed-control MCU, the 20-VQFN (3x3) sibling of the proposal's TSSOP part -- "
+     "same tinyAVR 2-series core, same port map (PA4 sense, PA5/6/7 buttons, "
+     "PB1/PB0 TWI0, PB2 reset hold, PB3 LED, PA0 UPDI), a quarter the land. The "
+     "package swap is what lets the WHOLE block live in the crystal pocket. Pin "
+     "numbers per DS40002234A Table 3-1, VQFN 20-pin column; pad 21 is the "
+     "exposed GND pad -- give it thermal vias when routing."),
+    ("JP5", "r0603", "0R", 38.50, -49.30, 90, {"1": "VDD3", "2": "NCB_VDD"},
      "Supply link into the block. On THIS board it must be FITTED and JP4 must be "
      "bridged before the console can boot: the crystal is deleted, so the CPU's "
      "only clock is U19's. It exists as the power-cut point for debug."),
-    ("C84", "c0603", "1u", 38.30, -60.90, 90, {"1": "NCB_VDD", "2": "GND"},
+    ("C84", "c0603", "1u", 45.00, -48.60, 0, {"1": "NCB_VDD", "2": "GND"},
      "Block bulk decoupling at the supply link."),
     ("C81", "c0603", "0.1u", 38.60, -59.40, 90, {"1": "NCB_VDD", "2": "GND"},
      "U19 VDD decoupling -- keep the routed loop to pin 1 short."),
@@ -182,20 +189,20 @@ PARTS = [
     ("R83", "r0603", "33", 44.20, -62.80, 90, {"1": "NCB_CLK0", "2": "CXC_CLK"},
      "CK1 series termination, CLK0 to JP4. The jumper stays the isolation point: "
      "bridge JP4 for a native build, leave it open for a stock build."),
-    ("R80", "r0603", "2.2k", 38.60, -55.60, 90, {"1": "NCB_SDA", "2": "NCB_VDD"},
+    ("R80", "r0603", "2.2k", 40.70, -49.30, 90, {"1": "NCB_SDA", "2": "NCB_VDD"},
      "I2C SDA pull-up. The Si5351 datasheet requires >= 1 k on both bus lines."),
-    ("R81", "r0603", "2.2k", 44.10, -55.60, 90, {"1": "NCB_SCL", "2": "NCB_VDD"},
+    ("R81", "r0603", "2.2k", 40.00, -62.40, 90, {"1": "NCB_SCL", "2": "NCB_VDD"},
      "I2C SCL pull-up."),
-    ("R82", "r0603", "100k", 38.60, -53.60, 90, {"1": "/CPU/LRST", "2": "NCB_VDD"},
+    ("R82", "r0603", "100k", 39.20, -60.70, 90, {"1": "/CPU/LRST", "2": "NCB_VDD"},
      "Fail-safe pull-up on the LRST sense: with U15 absent or unpowered the MCU "
      "reads 'not armed' instead of floating."),
-    ("R84", "r0603", "1k", 40.30, -50.20, 90, {"1": "NCB_LED", "2": "NCB_LEDA"},
+    ("R84", "r0603", "1k", 40.50, -61.20, 90, {"1": "NCB_LED", "2": "NCB_LEDA"},
      "LED series resistor: ~1.2 mA at the red part's 2.0 V forward drop from 3.3 V."),
-    ("DL3", "led0603", "RED", 42.60, -50.20, 0, {"1": "GND", "2": "NCB_LEDA"},
+    ("DL3", "led0603", "RED", 46.40, -51.20, 90, {"1": "GND", "2": "NCB_LEDA"},
      "Status/fault LED, 150060RS75000 -- red because its 2.0-2.4 V forward voltage "
      "leaves real drive margin at 3.3 V where the board's green part (3.2 V) would "
      "not. Pad 1 is the cathode, matching DL1/DL2's convention."),
-    ("TP86", "tp", "UPDI", 39.20, -49.30, 0, {"1": "NCB_UPDI"},
+    ("TP86", "tp", "UPDI", 39.20, -49.20, 0, {"1": "NCB_UPDI"},
      "UPDI programming pad for U20. Power the board normally and clip UPDI + any "
      "GND test point."),
 ]
@@ -248,10 +255,10 @@ def surgery(txt, NET):
                 raise AssertionError(
                     f"build_native: CXC-added copper on {nm!r} that the surgery "
                     "table does not classify -- build_board changed; re-derive.")
-    if cut < 240 or kept < 20:
+    if cut < 250 or kept < 15:
         raise AssertionError(
             f"build_native: found {cut} doomed / {kept} kept CXC additions; "
-            "expected ~253 / ~20. build_board's routing moved; re-derive.")
+            "expected ~256 / ~17. build_board's routing moved; re-derive.")
 
     # ---- MouseBiteLabs' crystal copper, by exact endpoint -------------------------
     n_ck1, n_c4 = NET["/CPU/CK1"], NET["Net-(C4-Pad1)"]
@@ -345,6 +352,15 @@ GEOM = {
     "c0603": [("1", -0.775, 0, 0.9, 0.95), ("2", 0.775, 0, 0.9, 0.95)],
     "led0603": [("1", -0.875, 0, 1.05, 0.95), ("2", 0.875, 0, 1.05, 0.95)],
     "tp": [("1", 0, 0, 1.2, 1.2)],
+    # Microchip C04-23380: 0.4 mm pitch, 0.2 x 0.8 contacts at 3.0 spacing,
+    # 1.8 mm centre pad. Numbered the KiCad way: 1-5 west top-to-bottom, 6-10
+    # south left-to-right, 11-15 east bottom-to-top, 16-20 north right-to-left,
+    # 21 the exposed pad.
+    "vqfn20": [(str(q + 1), -1.5, -0.8 + 0.4 * q, 0.8, 0.2) for q in range(5)]
+            + [(str(q + 6), -0.8 + 0.4 * q, 1.5, 0.2, 0.8) for q in range(5)]
+            + [(str(q + 11), 1.5, 0.8 - 0.4 * q, 0.8, 0.2) for q in range(5)]
+            + [(str(q + 16), 0.8 - 0.4 * q, -1.5, 0.2, 0.8) for q in range(5)]
+            + [("21", 0.0, 0.0, 1.8, 1.8)],
 }
 # Body envelopes (w, h) at rot 0, for new-part-to-new-part spacing. Each must
 # cover BOTH the physical body and the full pad span -- an envelope that
@@ -354,6 +370,7 @@ GEOM = {
 # U19's pad row, and check [22]'s independent re-measure caught it. The guard
 # below derives the minimum from GEOM so a transposition can never ship again.
 BODY = {"msop10": (5.85, 3.2), "tssop14": (7.2, 5.0), "xtal3225": (3.2, 3.6),
+        "vqfn20": (3.8, 3.8),
         "r0603": (2.5, 1.0), "c0603": (2.5, 1.0), "led0603": (2.8, 1.0),
         "tp": (1.4, 1.4)}
 for _k, (_bw, _bh) in BODY.items():
@@ -366,13 +383,17 @@ for _k, (_bw, _bh) in BODY.items():
 # Stock 3D bodies for the raytraced views and KiCad's own 3D viewer. The KICAD9
 # var + .step form is the one DL2 already proves on this board: it resolves on a
 # modern install with no .wrl-to-.step rewriting. TP pads have no body.
+# The VQFN body is drawn with the stock UQFN-20 3x3 model -- same outline, same
+# pitch, marginally thinner; KiCad ships no VQFN-20 3x3 P0.4 model of its own.
 MODEL = {"msop10": "Package_SO.3dshapes/MSOP-10_3x3mm_P0.5mm",
+         "vqfn20": "Package_DFN_QFN.3dshapes/UQFN-20-1EP_3x3mm_P0.4mm_EP1.85x1.85mm",
          "tssop14": "Package_SO.3dshapes/TSSOP-14_4.4x5mm_P0.65mm",
          "xtal3225": "Crystal.3dshapes/Crystal_SMD_3225-4Pin_3.2x2.5mm",
          "r0603": "Resistor_SMD.3dshapes/R_0603_1608Metric",
          "c0603": "Capacitor_SMD.3dshapes/C_0603_1608Metric",
          "led0603": "LED_SMD.3dshapes/LED_0603_1608Metric"}
 LIBNAME = {"msop10": "Bucketmouse:MSOP-10_3x3mm_P0.5mm",
+           "vqfn20": "NCB:VQFN-20-1EP_3x3mm_P0.4mm_EP1.8x1.8mm",
            "tssop14": "Bucketmouse:TSSOP-14_4.4x5mm_P0.65mm",
            "xtal3225": "NCB:Crystal_3225-4Pin_3.2x2.5mm",
            "r0603": "Bucketmouse:R_0603_1608Metric_Boxed",
@@ -431,8 +452,9 @@ def obstacles(board, win=SEARCH):
     import geom
     segs, vias, pads = geom.collect(board)
     x0, x1, y0, y1 = win[0] - 4, win[1] + 4, win[2] - 4, win[3] + 4
-    P = [(ref, net, px - hw, px + hw, py - hh, py + hh)
-         for ref, px, py, hw, hh, _cr, lay, net, _a in pads
+    P = [(ref, net, px - (hh if a % 180 == 90 else hw), px + (hh if a % 180 == 90 else hw),
+          py - (hw if a % 180 == 90 else hh), py + (hw if a % 180 == 90 else hh))
+         for ref, px, py, hw, hh, _cr, lay, net, a in pads
          if "F.Cu" in lay and x0 < px < x1 and y0 < py < y1]
     V = [(vx, vy, 0.35, net) for vx, vy, net in vias
          if x0 < vx < x1 and y0 < vy < y1]        # 0.7 dia, every one measured
@@ -514,38 +536,20 @@ def retarget(ref, placed):
         return _out(placed, "U19", "1")        # VDD decoupling at pin 1
     if ref == "C82":
         return _out(placed, "U19", "7")        # VDDO decoupling at pin 7
-    if ref == "R80":
-        return _out(placed, "U19", "5", 2.3)   # I2C pull-ups at the pocket end of
-    if ref == "R81":
-        return _out(placed, "U19", "4", 2.3)   # the bus; anywhere on it is valid
-    # The strip between U20's west flank and the shelf edge holds exactly two
-    # vertical 0603s; they are assigned, not discovered, because a greedy solver
-    # given three wishes for two slots strands the third. R82 takes the south
-    # slot by its sense pin (2), R84 the north slot by its drive pin (6), and
-    # DL3 completes the LED chain in the clear lane between MouseBiteLabs' GND
-    # and VDD5 stitching-via rows north of the MCU.
-    x20, y20 = placed["U20"][:2] if "U20" in placed else (0, 0)
-    if ref == "R82":
-        return (round(x20 - 4.4, 2), round(y20 - 2.1, 2))
-    if ref == "R84":
-        return (round(x20 - 4.35, 2), round(y20 + 1.6, 2))
-    if ref == "DL3":
-        return (round(x20 - 3.7, 2), round(y20 + 4.9, 2))
-    if ref == "TP86":
-        return _out(placed, "U20", "10", 3.0)
-    # Supply link and bulk cap: south-east of the MCU, on the way to the proven
-    # VDD3 tap at P1 pad S1 -- U20's pin 1 points off the shelf's west edge, so
-    # an _out target there would leave the window.
-    if ref == "JP5":
-        return (round(placed["U20"][0] + 2.5, 2), round(placed["U20"][1] + 3.6, 2))
-    if ref == "C84":
-        return (round(placed["U20"][0] + 4.6, 2), round(placed["U20"][1] + 3.6, 2))
+    # The remaining service parts take FIXED slots in the two pools the pocket
+    # has left once the majors sit: the north strip above the -51.2 via row
+    # (supply link, bulk cap, both I2C pull-ups -- the bus crosses there) and
+    # the south band below the MCU (LRST pull toward U15, the LED chain, the
+    # UPDI pad). Their PARTS targets carry the slots; deriving them from pin
+    # directions pointed straight into walls, and a wish inside a wall is worse
+    # than a wish assigned by the map.
     return None
 
 
 def solve(board):
     """Greedy sequential placement. Raises if any part has no legal site."""
-    fields = {id(SEARCH): obstacles(board), id(EAST): obstacles(board, EAST)}
+    obst = obstacles(board)
+    win = SEARCH
     placed = {}
     bodies = []
     byref = {q[0]: q for q in PARTS}
@@ -553,11 +557,9 @@ def solve(board):
         raise AssertionError("build_native: PLACE_ORDER and PARTS disagree")
     for ref in PLACE_ORDER:
         _r, kind, _val, tx, ty, rot, netmap, _d = byref[ref]
-        win = WINDOW.get(ref, SEARCH)
-        obst = fields[id(win)]
         if ref not in MAJORS:
             tx, ty = retarget(ref, placed) or (tx, ty)
-            # a derived target can point off the shelf; the wish is clamped back
+            # a derived target can point past a wall; the wish is clamped back
             # inside so the spiral searches board, not void
             tx = min(max(tx, win[0] + 1.5), win[1] - 1.5)
             ty = min(max(ty, win[2] + 1.5), win[3] - 1.5)
@@ -601,6 +603,9 @@ def _pad(kind, pad, lx, ly, w, h, rot, net_no, net_name, ref):
     shape = "circle" if kind == "tp" else "roundrect"
     size = f"(size {w} {h})" if kind != "tp" else f"(size {w} {w})"
     rr = "" if kind == "tp" else "\n\t\t\t(roundrect_rratio 0.25)"
+    if kind == "vqfn20" and pad == "21":
+        # ~70% linear paste on the exposed pad; 100% floats the package at reflow
+        rr += "\n\t\t\t(solder_paste_margin_ratio -0.15)"
     net = f'\n\t\t\t(net {net_no} "{net_name}")' if net_name else ""
     layers = '"F.Cu" "F.Mask"' if kind == "tp" else '"F.Cu" "F.Mask" "F.Paste"'
     return f'''\t\t(pad "{pad}" smd {shape}
@@ -750,7 +755,6 @@ def build():
 
     set_attr("R1", "smd dnp")
     set_attr("R41", "smd dnp")
-    set_attr("C7", "smd dnp", "0.1u DNP-alt")
     set_attr("C7A", "smd", "0.1u")
 
     # ---- 3. the new nets -----------------------------------------------------------
@@ -767,7 +771,16 @@ def build():
         x, y, rot, _g = placed[ref]
         blocks.append(footprint(ref, kind, val, x, y, rot, netmap, descr, NET))
     last_fp = max(f.span[1] for f in kisexp.footprints(txt))
-    txt = txt[:last_fp] + "\n" + "".join(blocks).rstrip("\n") + txt[last_fp:]
+    # The text at last_fp begins with the NEXT block's opening tab -- its leading
+    # newline belonged to the footprint before it -- so the inserted blocks must
+    # END with the newline that block needs. An earlier draft rstripped it, which
+    # glued the first surviving segment onto TP86's closing paren: KiCad parsed
+    # the file happily and every tab-anchored reader in this repository went
+    # blind to that one segment. The guard makes the mistake unrepeatable.
+    txt = txt[:last_fp] + "".join(blocks) + txt[last_fp:]
+    if "\t)\t(" in txt or ")\t(segment" in txt:
+        raise AssertionError("build_native: glued s-expression blocks -- a reader "
+                             "would silently skip whatever follows the glue")
 
     return txt, placed
 
