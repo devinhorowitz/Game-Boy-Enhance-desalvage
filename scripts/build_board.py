@@ -159,7 +159,7 @@ DROP_VIAS = [(84.4, -45.9), (85.4, -45.9)]          # both on VDD2
 # KiCad's own DRC found every one of these the first time it was run. The
 # spots below come from a search that models all of it, and each was confirmed by re-running
 # that DRC. Margins in mm -- "(none)" means nothing of that kind within 9 mm:
-#     FID1  (100.50,  -3.50) F   edge 3.12  keepout (none)  copper 2.26  mask (none)  crtyd (none)
+#     FID1  (100.50,  -3.50) F   edge 3.12  keepout (none)  copper 2.33  mask (none)  crtyd (none)
 #     FID2  (103.75, -58.50) F   edge(none) keepout (none)  copper 1.84  mask (none)  crtyd 2.22
 #     FID3  ( 24.25, -55.75) F   edge 2.94  keepout  2.71   copper 2.00  mask (none)  crtyd 4.58
 #     FID4  (127.75, -19.50) B   edge 3.31  keepout  4.59   copper 2.26  mask (none)  crtyd (none)

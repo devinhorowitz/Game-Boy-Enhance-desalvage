@@ -32,8 +32,8 @@ _RE_LAYER = re.compile(r'^\t\t\(layer "([^"]+)"\)', re.M)
 _RE_AT = re.compile(r'^\t\t\(at ([-\d.]+) ([-\d.]+)(?: ([-\d.]+))?\)', re.M)
 _RE_ATTR = re.compile(r'^\t\t\(attr ([^)]*)\)', re.M)
 _RE_FPNAME = re.compile(r'^\t\(footprint "([^"]+)"', re.M)
-_RE_PAD = re.compile(
-    r'\(pad "([^"]*)"[^\n]*\n(?:[^\n]*\n)*?[^\n]*?\(net (\d+) "([^"]*)"\)')
+_RE_PADHDR = re.compile(r'\(pad "([^"]*)"')
+_RE_PADNET = re.compile(r'\(net (\d+) "([^"]*)"\)')
 _RE_PIN = re.compile(r'\(pinfunction "([^"]*)"\)')
 
 
@@ -72,12 +72,24 @@ class Footprint:
 
     @property
     def pads(self):
-        """[(pad_number, net_number, net_name, pinfunction)] -- one pass, no nesting."""
+        """[(pad_number, net_number, net_name, pinfunction)] for every CONNECTED pad.
+
+        A pad with no (net ...) clause -- deliberately unconnected -- is omitted,
+        the same absence KiCad's own netlist shows. The net search is BOUNDED to
+        the pad's own block: the regex this replaces crawled forward until it met
+        ANY net line, so a netless pad silently stole its neighbour's net.
+        MouseBiteLabs ships zero netless pads, which is how that hid; the NCB
+        board ships four (U19 CLK1/CLK2, U20's two spare port pins)."""
         out = []
-        for m in _RE_PAD.finditer(self.body):
-            seg = self.body[m.start():m.end()]
+        hs = list(_RE_PADHDR.finditer(self.body))
+        for i, m in enumerate(hs):
+            end = hs[i + 1].start() if i + 1 < len(hs) else len(self.body)
+            seg = self.body[m.start():end]
+            net = _RE_PADNET.search(seg)
+            if not net:
+                continue
             fn = _RE_PIN.search(seg)
-            out.append((m.group(1), int(m.group(2)), m.group(3),
+            out.append((m.group(1), int(net.group(1)), net.group(2),
                         fn.group(1) if fn else ""))
         return out
 
@@ -243,9 +255,12 @@ def pad_positions(board, net_number):
         # 1.55-1.65 mm away under +rot. A pad sitting exactly on its own track endpoint is
         # ground truth; 1.6 mm away is not.
         a = math.radians(-rot)
-        for m in _RE_PADAT.finditer(fp.body):
-            seg = fp.body[m.start():m.start() + 1500]
-            nm = re.search(r'\(net (\d+) "', seg)
+        hs = list(_RE_PADAT.finditer(fp.body))
+        for i, m in enumerate(hs):
+            # bounded to the pad's own block -- a netless pad must read as netless,
+            # not as carrying the next pad's net (see Footprint.pads)
+            end = hs[i + 1].start() if i + 1 < len(hs) else len(fp.body)
+            nm = re.search(r'\(net (\d+) "', fp.body[m.start():end])
             if not nm or int(nm.group(1)) != net_number:
                 continue
             dx, dy = float(m.group(2)), float(m.group(3))

@@ -563,6 +563,79 @@ def main():
         for undo in _restore:
             undo()
 
+    # ---- [22] the native clock block board -------------------------------------------
+    # Four cases, four distinct axes: the regeneration digest (run for real, no stub),
+    # then -- with the digest stubbed to match, so the reader-side code is reached --
+    # a pad losing its net, the CK1 splice vanishing, and a part sitting on foreign
+    # copper. Each names a phrase its error must contain, for the same reason the
+    # geometry cases do: "caught" alone cannot tell which axis fired.
+    def _native_case(label, mutate, want, stub_regen=True):
+        good_n = cc._native_board()
+        mutated = mutate(good_n)
+        if mutated == good_n:
+            print(f"  BLIND:  {label} -- the mutation did not change the board")
+            return 1
+        keep_cache = dict(cc._native_cache)
+        keep_regen = cc._native_regen
+        cc._native_cache["b"] = mutated
+        if stub_regen:
+            cc._native_regen = lambda: mutated
+        try:
+            cc.errors.clear()
+            cc.warnings.clear()
+            with contextlib.redirect_stdout(io.StringIO()):
+                cc.check_native_board()
+            errs = list(cc.errors)
+        finally:
+            cc._native_cache.clear()
+            cc._native_cache.update(keep_cache)
+            cc._native_regen = keep_regen
+        hit = any(want in e for e in errs)
+        print(f"  {'ok:     ' if hit else 'BLIND:  '}{label}"
+              + (" -> caught" if hit else
+                 f" -> no error contained {want!r} (got {errs or 'nothing'})"))
+        return 0 if hit else 1
+
+    def _at_line(board, ref):
+        # the part's own stored position -- mutations must not hardcode layout
+        import kisexp
+        fp = next(f for f in kisexp.footprints(board) if f.ref == ref)
+        x, y, rot = fp.at
+        return f"(at {x:g} {y:g}{f' {rot:g}' if rot else ''})"
+
+    def _nudge_u19(b):
+        at = _at_line(b, "U19")
+        return b.replace(at, at.replace("(at ", "(at 1", 1), 1)   # shift x by 100
+
+    def _steal_a_net(b):
+        # the three-tab form is a PAD's net line; one tab is the declaration table,
+        # and renaming the declaration would leave every pad still correctly netted
+        return re.sub(r'\n\t\t\t\(net \d+ "NCB_XA"\)',
+                      '\n\t\t\t(net 0 "NCB_XB")', b, count=1)
+
+    def _cut_the_splice(b):
+        import build_native
+        u = build_native.uid("splice:ck1-west")
+        j = b.find(u)
+        a = b.rfind("\n\t(", 0, j)
+        e = b.find("\n\t)\n", j) + 4
+        return b[:a] + b[e - 1:]
+
+    def _park_r83_on_a_gnd_via(b):
+        return b.replace(_at_line(b, "R83"), "(at 43.25 -61.25 90)", 1)
+
+    for _l, _f, _w, _s in (
+            ("[22] a new part moves and the generator is not re-run",
+             _nudge_u19, "is NOT what scripts/build_native.py produces", False),
+            ("[22] a new pad loses its intended net",
+             _steal_a_net, "is not on NCB_XA", True),
+            ("[22] the CK1 splice segment is deleted",
+             _cut_the_splice, "CK1", True),
+            ("[22] a new part is parked on a foreign-net via",
+             _park_r83_on_a_gnd_via, "closer than the netclass clearance", True)):
+        extra_cases += 1
+        extra_failed += _native_case(_l, _f, _w, _s)
+
     failures, skipped = extra_failed, []
     for case in cases:
         label, fn, mutated = case[:3]
