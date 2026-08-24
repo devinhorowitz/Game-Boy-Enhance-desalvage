@@ -363,6 +363,15 @@ for _k, (_bw, _bh) in BODY.items():
         raise AssertionError(
             f"BODY[{_k!r}] = ({_bw}, {_bh}) understates its own pad span "
             f"({_sx:.2f}, {_sy:.2f}) -- two parts could collide pad-to-pad")
+# Stock 3D bodies for the raytraced views and KiCad's own 3D viewer. The KICAD9
+# var + .step form is the one DL2 already proves on this board: it resolves on a
+# modern install with no .wrl-to-.step rewriting. TP pads have no body.
+MODEL = {"msop10": "Package_SO.3dshapes/MSOP-10_3x3mm_P0.5mm",
+         "tssop14": "Package_SO.3dshapes/TSSOP-14_4.4x5mm_P0.65mm",
+         "xtal3225": "Crystal.3dshapes/Crystal_SMD_3225-4Pin_3.2x2.5mm",
+         "r0603": "Resistor_SMD.3dshapes/R_0603_1608Metric",
+         "c0603": "Capacitor_SMD.3dshapes/C_0603_1608Metric",
+         "led0603": "LED_SMD.3dshapes/LED_0603_1608Metric"}
 LIBNAME = {"msop10": "Bucketmouse:MSOP-10_3x3mm_P0.5mm",
            "tssop14": "Bucketmouse:TSSOP-14_4.4x5mm_P0.65mm",
            "xtal3225": "NCB:Crystal_3225-4Pin_3.2x2.5mm",
@@ -640,6 +649,23 @@ def _silk(kind, ref):
     return "".join(lines)
 
 
+def _model(kind, ref):
+    if kind not in MODEL:
+        return ""
+    return f'''\t\t(model "${{KICAD9_3DMODEL_DIR}}/{MODEL[kind]}.step"
+\t\t\t(offset
+\t\t\t\t(xyz 0 0 0)
+\t\t\t)
+\t\t\t(scale
+\t\t\t\t(xyz 1 1 1)
+\t\t\t)
+\t\t\t(rotate
+\t\t\t\t(xyz 0 0 0)
+\t\t\t)
+\t\t)
+'''
+
+
 def footprint(ref, kind, val, x, y, rot, netmap, descr, netno):
     pads = "".join(
         _pad(kind, pad, lx, ly, w, h, rot,
@@ -665,7 +691,7 @@ def footprint(ref, kind, val, x, y, rot, netmap, descr, netno):
 \t\t\t(effects (font (size 0.9 1) (thickness 0.16)))
 \t\t)
 {_silk(kind, ref)}{pads}\t\t(embedded_fonts no)
-\t)
+{_model(kind, ref)}\t)
 '''
 
 

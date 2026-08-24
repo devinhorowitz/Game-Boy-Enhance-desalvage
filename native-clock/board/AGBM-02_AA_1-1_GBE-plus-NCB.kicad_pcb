@@ -273281,6 +273281,17 @@
 			(uuid "5c7d046b-355f-d7c0-b94a-394b38833fd7")
 		)
 		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Package_SO.3dshapes/MSOP-10_3x3mm_P0.5mm.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "NCB:Crystal_3225-4Pin_3.2x2.5mm"
 		(layer "F.Cu")
@@ -273369,6 +273380,17 @@
 			(uuid "be8dc615-d796-cd28-51b7-a864253ba3de")
 		)
 		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Crystal.3dshapes/Crystal_SMD_3225-4Pin_3.2x2.5mm.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Bucketmouse:TSSOP-14_4.4x5mm_P0.65mm"
 		(layer "F.Cu")
@@ -273544,6 +273566,17 @@
 			(uuid "5b67dc14-e9c4-dd7c-62fe-9d819e432692")
 		)
 		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Package_SO.3dshapes/TSSOP-14_4.4x5mm_P0.65mm.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Bucketmouse:R_0603_1608Metric_Boxed"
 		(layer "F.Cu")
@@ -273603,6 +273636,17 @@
 			(uuid "ba0aeac4-6142-7153-8c55-f378af0e308b")
 		)
 		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Bucketmouse:C_0603_1608Metric_Boxed_2"
 		(layer "F.Cu")
@@ -273662,6 +273706,17 @@
 			(uuid "c01beba8-b010-ad31-997b-dc75f218ed66")
 		)
 		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Capacitor_SMD.3dshapes/C_0603_1608Metric.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Bucketmouse:C_0603_1608Metric_Boxed_2"
 		(layer "F.Cu")
@@ -273721,6 +273776,17 @@
 			(uuid "c9fb3c7d-5ff3-e237-8a6c-b77f6509de7f")
 		)
 		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Capacitor_SMD.3dshapes/C_0603_1608Metric.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Bucketmouse:C_0603_1608Metric_Boxed_2"
 		(layer "F.Cu")
@@ -273780,6 +273846,17 @@
 			(uuid "63262035-85bf-844b-3a8d-75cc5bd71670")
 		)
 		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Capacitor_SMD.3dshapes/C_0603_1608Metric.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Bucketmouse:R_0603_1608Metric_Boxed"
 		(layer "F.Cu")
@@ -273839,6 +273916,17 @@
 			(uuid "9c96bd90-ca78-32b3-9090-346c77e714d6")
 		)
 		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Bucketmouse:R_0603_1608Metric_Boxed"
 		(layer "F.Cu")
@@ -273898,6 +273986,17 @@
 			(uuid "1a19f065-2b9a-dd9f-78bc-2295876c4760")
 		)
 		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Bucketmouse:R_0603_1608Metric_Boxed"
 		(layer "F.Cu")
@@ -273957,6 +274056,17 @@
 			(uuid "2c26d98b-b06a-4d4d-2419-d781ca048f39")
 		)
 		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Bucketmouse:R_0603_1608Metric_Boxed"
 		(layer "F.Cu")
@@ -274016,6 +274126,17 @@
 			(uuid "6dffc160-2dc7-646a-f2be-5655e9d43846")
 		)
 		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Bucketmouse:R_0603_1608Metric_Boxed"
 		(layer "F.Cu")
@@ -274075,6 +274196,17 @@
 			(uuid "f1336ed7-a743-1f1d-d6ec-c7b31f57fc83")
 		)
 		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Bucketmouse:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder"
 		(layer "F.Cu")
@@ -274145,6 +274277,17 @@
 			(uuid "e4d83af0-ea06-33c4-8381-b80bbb51e3e4")
 		)
 		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/LED_SMD.3dshapes/LED_0603_1608Metric.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Bucketmouse:TestPoint_Pad_D1.0mm"
 		(layer "F.Cu")
