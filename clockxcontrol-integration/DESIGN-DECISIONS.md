@@ -254,6 +254,11 @@ there so that staying equal is not something the check depends on.
 * **Two buy lines sit at zero stock** at both distributors: `U14` (MIC1553YM5-TR, no drop-in
   equivalent in SOT-23-5) and `U11`/`U12`/`U18` (TPS22917DBVR — `TPS22917DBVT` is the same die
   on a different reel and is an order-time swap, not an engineering one).
+* **A native alternative to the module has been studied and not built.**
+  [`PROPOSAL-native-clock-block.md`](PROPOSAL-native-clock-block.md) works through
+  deleting `MOD1` and putting an Si5351A on the main board, with speed selection folded
+  into MouseBiteLabs' own `L+R+Start` decoder. It is a proposal for a *different* board,
+  it is not what this one is, and its §8 lists fifteen questions that need a bench.
 * **Every open item on the module itself** — the lattice-site assignment, the CLK/V+/V− pad
   positions, the 18.65 mm length and the shell fit — is listed in
   [`README.md`](README.md) §7. All four want a physical module and a pair of calipers.

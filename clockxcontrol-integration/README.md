@@ -434,6 +434,7 @@ favour, not against it.
 
 ```
 DESIGN-DECISIONS.md                           why the board is the way it is, and what is still open
+PROPOSAL-native-clock-block.md                a study of a DIFFERENT board -- not what this one is
 board/agbm-02-clockxcontrol.zip               the deliverable: KiCad 9 + KiCad 10 boards, project
                                               file, footprint and documents
 footprint/ClockxControl_GBA_GBC.kicad_mod     KiCad land pattern, DERIVED from the board's MOD1
