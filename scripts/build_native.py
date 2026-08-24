@@ -9,16 +9,27 @@ WHAT THIS BOARD IS
 A second fork of MouseBiteLabs' AGBM-02, derived from THIS repository's ClockxControl
 board (which is itself derived from his base zip, byte-reproducibly). It deletes the
 ClockxControl module, its wire landings, and their board-crossing copper, and builds
-the module's own architecture into the board in two zones: the CLOCK CORE -- an
-Si5351A generator, its 25 MHz reference crystal, both decouplers, and the CLK0 series
-resistor -- in the pocket the 4.194304 MHz crystal vacates, and the CONTROL MCU with
-its service parts on the shelf where the module body sat. The split is forced, not
-chosen: an exhaustive joint enumeration proved no legal (U19, Y1, U20) triple exists
-inside the pocket, and only the crystal and CLK0 run care about distance. Speed
-selection rides MouseBiteLabs' own L+R+Start decoder (U15) using the three D-pad
-lines his U16 leaves unused; the study behind every choice here is
+the module's own architecture into the board: the CLOCK CORE -- an Si5351A generator,
+its 25 MHz reference crystal, both decouplers, and the CLK0 series resistor -- and
+the CONTROL MCU with its service parts, ALL in the pocket the 4.194304 MHz crystal
+vacates (the VQFN-20 package swap is what made that possible; see the placement note
+below). Speed selection rides MouseBiteLabs' own L+R+Start decoder (U15) using the
+three D-pad lines his U16 leaves unused; the study behind every choice here is
 clockxcontrol-integration/PROPOSAL-native-clock-block.md, amended by this file where
 the pocket's real obstacle field overruled it.
+
+Two satellites live outside the pocket, each because its job is somewhere else.
+Q11+R85 sit in the south strip by the power LEDs: Q11 is an open-drain shunt on
+/DL1A, the GREEN power LED's anode node, so U20 can strobe the console's own LED as
+a speed indicator (fast strobe overclocked, slow strobe underclocked, solid at
+stock) the way Division 6's GBAccelerator did. The tap can only BLANK the LED, never
+back-drive it: DL1's anode floats to ~VOUT5 (5 V) when the battery supervisor cuts
+the green path, above the MCU pin's clamp, so the pin drives a FET gate instead of
+the node -- and with R85 holding that gate low, an absent, unprogrammed, or
+unrouted NCB leaves the LED circuit exactly stock. The red low-battery LED is on its
+own branch and is never touched. JP6 sits at the pocket's south rim beside JP4: a
+DNP 0603 strap to GND on U20's PC1; fit it and the firmware refuses every speed
+change, making the block a plain 1x crystal replacement -- the hard lock.
 
 THE BOARD BOOTS ONLY AS A CLOCK BUILD. X1/C3/C4 are deleted outright, so U19 through
 R83 and a BRIDGED JP4 is the CPU's only clock source, and JP5 must be fitted. That
@@ -72,6 +83,21 @@ BODY_GAP = 0.25    # body-to-body gap between NEW parts (routing room for the hu
 # check enforces them; this box only keeps the search from wandering off entirely.
 SEARCH = (36.8, 47.4, -64.6, -47.9)      # x0, x1, y0(top/north), y1(bottom/south)
 
+# The two satellite windows (see the header). STRIP is the front-side band south of
+# the power LEDs, between MouseBiteLabs' config jumpers (JP2/JP3 at y=-67) and the
+# R-shoulder edge contour -- the LED circuit's own support parts (R25, R10, Q5) live
+# on ITS BACK, so the front band is proven territory, unlike the empty front
+# clearing around DL1/DL2 itself, which is left alone as light-pipe and R-button
+# mechanical space. RIM is the band along the pocket's south wall where JP4 already
+# sits. Parts not named in WINDOW place in SEARCH as always.
+STRIP = (95.8, 104.0, -68.4, -63.3)
+RIM = (36.0, 47.5, -67.8, -63.0)
+WINDOW = {"Q11": STRIP, "R85": STRIP, "JP6": RIM}
+
+# New parts fabricated UNFITTED: JP6 is a config strap, open by default -- open means
+# speed switching works; a 0R (or a solder blob) locks the block at 1x forever.
+NEW_DNP = ("JP6",)
+
 # EVERY part lives in the pocket. The TSSOP-14 could not -- an exhaustive joint
 # enumeration proved no legal (U19, Y1, U20-TSSOP) triple existed, and revision A
 # of this generator exiled the MCU to the module's old shelf. The VQFN-20 package
@@ -94,7 +120,8 @@ MAKE_DNP = ("R1", "R41")
 MAKE_FITTED = ("C7A",)
 
 NEW_NETS = ("NCB_VDD", "NCB_SDA", "NCB_SCL", "NCB_CLK0",
-            "NCB_XA", "NCB_XB", "NCB_LED", "NCB_LEDA", "NCB_UPDI")
+            "NCB_XA", "NCB_XB", "NCB_LED", "NCB_LEDA", "NCB_UPDI",
+            "NCB_BLINK", "NCB_LOCK")
 
 # ------------------------------------------------------------------ copper surgery
 # The pocket is not empty land: the crystal's own copper crosses it, and the module's
@@ -172,14 +199,17 @@ PARTS = [
         "1": None, "2": None, "3": "GND", "4": "NCB_VDD", "5": "/CPU/LRST",
         "6": "/CPU/TP4", "7": "/CPU/TP5", "8": "/CPU/TP7", "9": None,
         "10": None, "11": "NCB_LED", "12": "/~{RESET}", "13": "NCB_SDA",
-        "14": "NCB_SCL", "15": None, "16": None, "17": None, "18": None,
-        "19": "NCB_UPDI", "20": None, "21": "GND"},
+        "14": "NCB_SCL", "15": "NCB_BLINK", "16": "NCB_LOCK", "17": None,
+        "18": None, "19": "NCB_UPDI", "20": None, "21": "GND"},
      "Speed-control MCU, the 20-VQFN (3x3) sibling of the proposal's TSSOP part -- "
      "same tinyAVR 2-series core, same port map (PA4 sense, PA5/6/7 buttons, "
-     "PB1/PB0 TWI0, PB2 reset hold, PB3 LED, PA0 UPDI), a quarter the land. The "
+     "PB1/PB0 TWI0, PB2 reset hold, PB3 LED, PA0 UPDI), plus PC0 driving the "
+     "console-LED shunt and PC1 reading the lock strap, a quarter the land. The "
      "package swap is what lets the WHOLE block live in the crystal pocket. Pin "
-     "numbers per DS40002234A Table 3-1, VQFN 20-pin column; pad 21 is the "
-     "exposed GND pad -- give it thermal vias when routing."),
+     "numbers per DS40002234A Table 3-1, VQFN 20-pin column: pad 15 (PC0) is on "
+     "the east face, toward the LED corner its line crosses to; pad 16 (PC1) is on "
+     "the rim face, toward JP6. Pad 21 is the exposed GND pad -- give it thermal "
+     "vias when routing."),
     ("JP5", "r0603", "0R", 38.50, -49.30, 90, {"1": "VDD3", "2": "NCB_VDD"},
      "Supply link into the block. On THIS board it must be FITTED and JP4 must be "
      "bridged before the console can boot: the crystal is deleted, so the CPU's "
@@ -212,6 +242,27 @@ PARTS = [
     ("TP87", "tp", "GND", 42.80, -58.85, 0, {"1": "GND"},
      "Programming ground for the UPDI hookup -- the nearest legal pad site to "
      "TP86 the packed pocket allows, mid-block between U19 and U20."),
+    ("JP6", "r0603", "0R", 38.50, -64.50, 90, {"1": "NCB_LOCK", "2": "GND"},
+     "The hard lock, DNP. An 0603 strap at the pocket's south rim beside JP4, "
+     "the same fit-a-jumper convention as JP5. Open (as shipped): speed switching "
+     "works. Fitted with 0R or a solder blob: U20's PC1 reads low and the "
+     "firmware refuses every speed change -- the block becomes a fixed 1x "
+     "crystal replacement. Pad 1 faces U20; pad 2 is the ground side."),
+    ("Q11", "sot23", "2N7002", 101.50, -65.60, 270, {
+        "1": "NCB_BLINK", "2": "GND", "3": "/DL1A"},
+     "Console-LED shunt, the same 2N7002 MouseBiteLabs already fits at Q6/Q8. "
+     "Drain taps /DL1A -- the GREEN power LED's anode node, 0.6 mm north on its "
+     "own B.Cu run -- so pulling the gate high diverts R25's 1.5 mA and blanks "
+     "the LED; releasing it returns the stock circuit. The gate, not the node, "
+     "meets the MCU because /DL1A floats to ~VOUT5 (5 V) whenever the battery "
+     "supervisor U10 cuts the green path -- above PC0's clamp. The red "
+     "low-battery LED (DL2) branch is untouched, and because a low battery "
+     "already blanks the green hardware-side, the red warning always wins over "
+     "the strobe."),
+    ("R85", "r0603", "100k", 97.90, -64.80, 180, {"1": "NCB_BLINK", "2": "GND"},
+     "Q11 gate pulldown, placed at the gate so the default holds without the "
+     "long NCB_BLINK run routed: NCB absent, U20 unprogrammed, or line unrouted "
+     "all leave the FET off and the LED circuit exactly stock."),
 ]
 
 
@@ -368,6 +419,11 @@ GEOM = {
             + [(str(q + 11), 1.5, 0.8 - 0.4 * q, 0.8, 0.2) for q in range(5)]
             + [(str(q + 16), 0.8 - 0.4 * q, -1.5, 0.2, 0.8) for q in range(5)]
             + [("21", 0.0, 0.0, 1.8, 1.8)],
+    # Measured off Q1's land (Bucketmouse:SOT-23, same land Q6/Q8's 2N7002s use):
+    # pins 1/2 west at y = +/-0.95, pin 3 east on the centreline, 1.475 x 0.6 pads.
+    "sot23": [("1", -0.9375, 0.95, 1.475, 0.6),
+              ("2", -0.9375, -0.95, 1.475, 0.6),
+              ("3", 0.9375, 0.0, 1.475, 0.6)],
 }
 # Body envelopes (w, h) at rot 0, for new-part-to-new-part spacing. Each must
 # cover BOTH the physical body and the full pad span -- an envelope that
@@ -379,6 +435,7 @@ GEOM = {
 BODY = {"msop10": (5.85, 3.2), "tssop14": (7.2, 5.0), "xtal3225": (3.2, 3.6),
         "vqfn20": (3.8, 3.8),
         "r0603": (2.5, 1.0), "c0603": (2.5, 1.0), "led0603": (2.8, 1.0),
+        "sot23": (3.4, 2.6),
         "tp": (1.4, 1.4)}
 for _k, (_bw, _bh) in BODY.items():
     _sx = max(abs(_lx) + _w / 2 for _p, _lx, _ly, _w, _h in GEOM[_k]) * 2
@@ -398,7 +455,8 @@ MODEL = {"msop10": "Package_SO.3dshapes/MSOP-10_3x3mm_P0.5mm",
          "xtal3225": "Crystal.3dshapes/Crystal_SMD_3225-4Pin_3.2x2.5mm",
          "r0603": "Resistor_SMD.3dshapes/R_0603_1608Metric",
          "c0603": "Capacitor_SMD.3dshapes/C_0603_1608Metric",
-         "led0603": "LED_SMD.3dshapes/LED_0603_1608Metric"}
+         "led0603": "LED_SMD.3dshapes/LED_0603_1608Metric",
+         "sot23": "Package_TO_SOT_SMD.3dshapes/SOT-23"}
 LIBNAME = {"msop10": "Bucketmouse:MSOP-10_3x3mm_P0.5mm",
            "vqfn20": "NCB:VQFN-20-1EP_3x3mm_P0.4mm_EP1.8x1.8mm",
            "tssop14": "Bucketmouse:TSSOP-14_4.4x5mm_P0.65mm",
@@ -406,6 +464,7 @@ LIBNAME = {"msop10": "Bucketmouse:MSOP-10_3x3mm_P0.5mm",
            "r0603": "Bucketmouse:R_0603_1608Metric_Boxed",
            "c0603": "Bucketmouse:C_0603_1608Metric_Boxed_2",
            "led0603": "Bucketmouse:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder",
+           "sot23": "Bucketmouse:SOT-23",
            "tp": "Bucketmouse:TestPoint_Pad_D1.0mm"}
 
 
@@ -530,7 +589,11 @@ def _out(placed, ref, pad, reach=1.9):
 # decouplers that would otherwise squat there; everything else radiates outward
 # from the part it serves.
 PLACE_ORDER = ("U19", "Y1", "U20", "R83", "C81", "C82", "R80", "R81",
-               "R82", "R84", "DL3", "JP5", "C84", "TP86", "TP87")
+               "R82", "R84", "DL3", "JP5", "C84", "TP86", "TP87",
+               # the satellites, after every pocket part has its site: the lock
+               # strap at the rim, then the LED shunt, then the pulldown that
+               # serves its gate
+               "JP6", "Q11", "R85")
 
 
 def retarget(ref, placed):
@@ -557,10 +620,97 @@ def retarget(ref, placed):
     return None
 
 
+def hard_field(board):
+    """Constraints the copper obstacle field cannot see, for the satellite windows.
+
+    Three kinds: the board outline (Edge.Cuts lines, and arcs as start-mid /
+    mid-end chords -- at these arc sizes the sagitta is far inside the standoff
+    enforced), routed cutouts (Edge.Cuts circles: the shell-post and screw holes),
+    and the TRUE extents of custom-primitive pads, which geom.collect reads at
+    anchor size only -- JP2/JP3's rounded jumper pads are 1.0 x 1.5 where their
+    anchors declare 1.0 x 0.5, and a solver trusting the anchor would seat a part
+    into their copper. The pocket never needed any of this (nothing near it), and
+    every pocket placement is unchanged under the filter -- verified before it was
+    added. The satellite windows sit against the R-shoulder contour and beside
+    those jumpers, where all three constraint kinds are live."""
+    edges, holes, customs = [], [], []
+    for m in re.finditer(r"\(gr_(line|arc|circle)\b", board):
+        i, depth = m.start(), 0
+        while True:
+            ch = board[i]
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            i += 1
+        blk = board[m.start():i + 1]
+        if '"Edge.Cuts"' not in blk:
+            continue
+        if m.group(1) == "circle":
+            c = re.search(r"\(center ([-\d.]+) ([-\d.]+)\)\s*"
+                          r"\(end ([-\d.]+) ([-\d.]+)\)", blk)
+            cx, cy, ex, ey = map(float, c.groups())
+            holes.append((cx, cy, math.hypot(ex - cx, ey - cy)))
+        else:
+            pts = [(float(x), float(y)) for x, y in
+                   re.findall(r"\((?:start|mid|end) ([-\d.]+) ([-\d.]+)\)", blk)]
+            edges.extend((p[0], p[1], q[0], q[1]) for p, q in zip(pts, pts[1:]))
+    for f in kisexp.footprints(board):
+        blk = board[f.span[0]:f.span[1]]
+        if " smd custom" not in blk:
+            continue
+        fat = re.search(r"^\t\t\(at ([-\d.]+) ([-\d.]+)(?: ([-\d.]+))?\)", blk, re.M)
+        fx, fy = float(fat.group(1)), float(fat.group(2))
+        frot = float(fat.group(3) or 0)
+        ext = None
+        for pm in re.finditer(r'^\t\t\(pad "[^"]*" smd custom', blk, re.M):
+            pb = blk.find("\n\t\t(pad ", pm.start() + 1)
+            pblk = blk[pm.start():pb if pb != -1 else len(blk)]
+            at = re.search(r"\(at ([-\d.]+) ([-\d.]+)", pblk)
+            px, py = float(at.group(1)), float(at.group(2))
+            for sx, sy in re.findall(r"\(xy ([-\d.]+) ([-\d.]+)\)", pblk):
+                gx, gy = rot_xy(px + float(sx), py + float(sy), frot)
+                gx, gy = fx + gx, fy + gy
+                ext = ((min(ext[0], gx), max(ext[1], gx),
+                        min(ext[2], gy), max(ext[3], gy))
+                       if ext else (gx, gx, gy, gy))
+        if ext:
+            customs.append(ext)
+    if len(edges) < 100 or not holes or len(customs) < 2:
+        raise AssertionError(
+            f"build_native: hard_field read {len(edges)} edge chords, "
+            f"{len(holes)} cutouts, {len(customs)} custom-pad footprints -- the "
+            "board should carry ~240 / ~13 / ~5. A reader this empty is blind, "
+            "not lucky.")
+    return edges, holes, customs
+
+
+def hard_ok(kind, x, y, rot, netmap, hard):
+    """Pads 0.6 mm off the outline centreline, bodies a full body-gap off cutout
+    rims (0.8 mm annulus + CLR) and off custom-pad copper. Boolean by design:
+    these are not clearances the manifest ledgers, they are places a part must
+    simply never be."""
+    edges, holes, customs = hard
+    bx = body_box(kind, x, y, rot)
+    for _p, _n, px0, px1, py0, py1 in pad_rects(kind, x, y, rot, netmap):
+        for a, b, c, d in edges:
+            if _rect_seg_gap(px0, px1, py0, py1, a, b, c, d, 0.4) < CLR:
+                return False
+    for cx, cy, r in holes:
+        if _rect_circle_gap(bx[0], bx[1], bx[2], bx[3], cx, cy, r + 0.8) < CLR:
+            return False
+    for cx0, cx1, cy0, cy1 in customs:
+        if _rect_gap(bx[0], bx[1], bx[2], bx[3], cx0, cx1, cy0, cy1) < BODY_GAP:
+            return False
+    return True
+
+
 def solve(board):
     """Greedy sequential placement. Raises if any part has no legal site."""
-    obst = obstacles(board)
-    win = SEARCH
+    fields = {SEARCH: obstacles(board)}
+    hard = hard_field(board)
     placed = {}
     bodies = []
     byref = {q[0]: q for q in PARTS}
@@ -568,6 +718,10 @@ def solve(board):
         raise AssertionError("build_native: PLACE_ORDER and PARTS disagree")
     for ref in PLACE_ORDER:
         _r, kind, _val, tx, ty, rot, netmap, _d = byref[ref]
+        win = WINDOW.get(ref, SEARCH)
+        if win not in fields:
+            fields[win] = obstacles(board, win)
+        obst = fields[win]
         if ref not in MAJORS:
             tx, ty = retarget(ref, placed) or (tx, ty)
             # a derived target can point past a wall; the wish is clamped back
@@ -590,7 +744,7 @@ def solve(board):
                     if any(_rect_gap(*bx, *ob) < BODY_GAP for ob in bodies):
                         continue
                     g = worst_gap(kind, x, y, rr, netmap, obst)
-                    if g >= CLR:
+                    if g >= CLR and hard_ok(kind, x, y, rr, netmap, hard):
                         best = (x, y, rr, g)
                         break
                 if best:
@@ -600,8 +754,8 @@ def solve(board):
         if not best:
             raise SystemExit(
                 f"build_native: NO LEGAL SITE for {ref} ({kind}) within 3 mm of "
-                f"({tx}, {ty}) at either rotation -- the pocket geometry moved, or a "
-                "part grew. Re-run the proposal's placement study before forcing it.")
+                f"({tx}, {ty}) at either rotation -- the window geometry moved, or a "
+                "part grew. Re-run the placement study before forcing it.")
         x, y, rr, g = best
         placed[ref] = (x, y, rr, round(g, 3))
         bodies.append(body_box(kind, x, y, rr))
@@ -693,7 +847,7 @@ def footprint(ref, kind, val, x, y, rot, netmap, descr, netno):
 \t\t(at {x} {y}{f" {rot}" if rot else ""})
 \t\t(descr "{descr}")
 \t\t(tags "ncb native clock block")
-\t\t(attr smd{"" if kind != "tp" else " exclude_from_bom exclude_from_pos_files"})
+\t\t(attr smd{"" if kind != "tp" else " exclude_from_bom exclude_from_pos_files"}{" dnp" if ref in NEW_DNP else ""})
 \t\t(property "Reference" "{ref}"
 \t\t\t(at 0 -1.9 {rot if rot else 0})
 \t\t\t(layer "F.SilkS")
@@ -724,7 +878,7 @@ def build():
     NET = {name: int(num) for num, name in
            re.findall(r'\n\t\(net (\d+) "([^"]*)"\)', txt)}
     for want in ("GND", "VDD3", "CXC_CLK", "/CPU/LRST", "/CPU/TP4", "/CPU/TP5",
-                 "/CPU/TP7", "/~{RESET}", "/CPU/CK1", "Net-(C4-Pad1)"):
+                 "/CPU/TP7", "/~{RESET}", "/CPU/CK1", "Net-(C4-Pad1)", "/DL1A"):
         if want not in NET:
             raise AssertionError(f"build_native: no net named {want!r} on the CXC board")
     for name in NEW_NETS:

@@ -24,4 +24,10 @@ static const speed_t SPEEDS[SPEED_COUNT] = {
     {{0x00, 0x01, 0x00, 0x2E, 0x00, 0x00, 0x00, 0x00}, 1},  /* 1.75x */
 };
 
+/* Console-LED strobe half-periods in 2 ms ticks; 0 = solid (stock).
+ * Division 6 convention, graded: slower strobing the deeper the
+ * underclock, faster the higher the overclock, and every underclock
+ * slower than every overclock -- asserted at generation time. */
+static const uint16_t STROBE_HALF[SPEED_COUNT] = {600, 450, 350, 250, 0, 125, 80, 50};
+
 #endif

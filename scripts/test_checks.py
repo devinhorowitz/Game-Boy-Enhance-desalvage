@@ -564,11 +564,13 @@ def main():
             undo()
 
     # ---- [22] the native clock block board -------------------------------------------
-    # Four cases, four distinct axes: the regeneration digest (run for real, no stub),
+    # Five cases, five distinct axes: the regeneration digest (run for real, no stub),
     # then -- with the digest stubbed to match, so the reader-side code is reached --
-    # a pad losing its net, the CK1 splice vanishing, and a part sitting on foreign
-    # copper. Each names a phrase its error must contain, for the same reason the
-    # geometry cases do: "caught" alone cannot tell which axis fired.
+    # a pad losing its net, the CK1 splice vanishing, a part sitting on foreign
+    # copper, and a satellite crossing the board outline, which only the hard-
+    # constraint re-measure can see (no copper is near that edge to object). Each
+    # names a phrase its error must contain, for the same reason the geometry cases
+    # do: "caught" alone cannot tell which axis fired.
     def _native_case(label, mutate, want, stub_regen=True):
         good_n = cc._native_board()
         mutated = mutate(good_n)
@@ -624,6 +626,11 @@ def main():
     def _park_r83_on_a_gnd_via(b):
         return b.replace(_at_line(b, "R83"), "(at 43.25 -61.25 90)", 1)
 
+    def _park_q11_across_the_shoulder_edge(b):
+        # south-east of its site: its source pad crosses the R-shoulder contour,
+        # where there is no copper for the clearance check to trip on
+        return b.replace(_at_line(b, "Q11"), "(at 103.4 -67.2 270)", 1)
+
     for _l, _f, _w, _s in (
             ("[22] a new part moves and the generator is not re-run",
              _nudge_u19, "is NOT what scripts/build_native.py produces", False),
@@ -632,7 +639,10 @@ def main():
             ("[22] the CK1 splice segment is deleted",
              _cut_the_splice, "CK1", True),
             ("[22] a new part is parked on a foreign-net via",
-             _park_r83_on_a_gnd_via, "closer than the netclass clearance", True)):
+             _park_r83_on_a_gnd_via, "closer than the netclass clearance", True),
+            ("[22] a satellite crosses the board outline",
+             _park_q11_across_the_shoulder_edge,
+             "outline/cutout/custom-pad constraints", True)):
         extra_cases += 1
         extra_failed += _native_case(_l, _f, _w, _s)
 

@@ -80,6 +80,9 @@ the same datasheets before being adopted.
 | C81, C82 | 0.1u 0603 | U19 VDD (pin 1) / VDDO (pin 7) decoupling | |
 | C84 | 1u 0603 | Block bulk capacitance | |
 | TP86, TP87 | — | UPDI + GND pads, 1.0 mm | The in-system programming pair — clip both, and U20 installs or reflashes with the chip on the board. `firmware/FLASHING.md` is the walkthrough. |
+| Q11 | 2N7002 | SOT-23, same part and land as the board's Q6/Q8 | Console-LED shunt — see "The console LED speaks" below. |
+| R85 | 100k 0603 | Q11 gate pulldown | At the gate, so the stock-LED default holds even with the long gate line unrouted. |
+| JP6 | 0R 0603, **DNP** | The hard lock | Open = switching works. Fit 0R (or blob it) = locked at 1× forever. See "The hard lock" below. |
 
 Passives are the board's existing 0603 families. The VQFN is the one part
 that wants hot air or an assembly line rather than an iron; PCBWay's line
@@ -87,7 +90,15 @@ places QFNs routinely.
 
 ## Where everything is
 
-All fifteen footprints inside x 37.7–46.6, y −64.0..−48.3 — the crystal pocket.
+Fifteen footprints inside x 37.7–46.6, y −64.0..−48.3 — the crystal pocket —
+plus three satellites: JP6 at the pocket's south rim beside JP4, and Q11/R85
+in the front-side band south of the power LEDs, between MouseBiteLabs' own
+config jumpers (JP2/JP3) and the R-shoulder edge contour. That band was
+chosen deliberately: the LED circuit's own support parts (R25, R10, Q5) live
+on its back, while the empty front clearing around DL1/DL2 itself is
+light-pipe and R-button mechanical space and stays empty. Both satellite
+sites were solved against the same obstacle field as the pocket **plus** the
+board outline, the routed cutouts, and JP2/JP3's true custom-pad extents.
 
 | Ref | At | Rot | | Ref | At | Rot |
 |-----|----|----|-|-----|----|----|
@@ -98,13 +109,16 @@ All fifteen footprints inside x 37.7–46.6, y −64.0..−48.3 — the crystal 
 | C81 | (42.625, −50.418) | 90 | | TP86 | (39.200, −49.400) | 0 |
 | C82 | (45.989, −60.548) | 90 | | JP5 | (37.658, −49.718) | 90 |
 | R80 | (40.700, −49.400) | 90 | | C84 | (45.162, −48.771) | 0 |
-| TP87 | (42.800, −58.850) | 0 | | | | |
+| TP87 | (42.800, −58.850) | 0 | | JP6 | (38.500, −64.500) | 90 |
+| Q11 | (101.500, −65.600) | 270 | | R85 | (97.900, −64.800) | 180 |
 
 ## The routing list
 
 Every airwire, net by net, with pad-centre endpoints. 0.25 mm signal /
-≥ 0.3 mm for NCB_VDD matches the board's practice. Everything is local now —
-the longest run on the list is under 9 mm.
+≥ 0.3 mm for NCB_VDD matches the board's practice. Everything is local
+except the two satellite lines at the end of the list — NCB_BLINK crosses
+the board (~60 mm, DC-rate logic, route it anywhere convenient) and
+NCB_LOCK runs ~5 mm off the pocket's rim.
 
 **Clock-critical:**
 
@@ -145,10 +159,28 @@ TP4's old neighbourhood carries it on the inner layers; any clean tap works.
 - **GND**: U19.8, U20.3, U20.21 (the exposed pad — give it the thermal via
   array, 0.3 mm at 1.0 mm pitch, straight into the pour), Y1.2/Y1.4,
   C81.2/C82.2/C84.2, DL3.1, TP87.1 (the programming ground pad at
-  (42.8, −58.85)) — shortest ties into the surrounding pour.
+  (42.8, −58.85)) — shortest ties into the surrounding pour. The satellites'
+  ground pads — Q11.2 (102.45, −66.54), R85.2 (97.075, −64.8), JP6.2
+  (38.5, −65.325) — already sit on the front pour; DRC on the re-poured copy
+  counts them connected as-is.
 
-Eleven pads are **deliberately unconnected**: U19.6/U19.9 (CLK1/CLK2) and
-U20 pins 1, 2, 9, 10, 15–18, 20 (spare port pins). Leave them.
+**The satellite lines:**
+
+- **NCB_LOCK**: U20.16 (40.6, −58.75) → JP6.1 (38.5, −63.675). ~5.6 mm off
+  the pocket's south rim. A DC strap read with an internal pull-up — any
+  route works.
+- **NCB_BLINK**: U20.15 (41.3, −58.05) → R85.1 (98.725, −64.8) →
+  Q11.1 (100.55, −66.54). The one long run (~60 mm): a gate line toggled at
+  0.4–5 Hz into 100k ∥ a FET gate, so it has no integrity demands — either
+  side, any layer, whatever corridor is free. Keep R85 electrically between
+  the incoming run and the gate as placed.
+- **/DL1A spur**: Q11.3 (101.5, −64.66) to the net's own B.Cu run 0.56 mm
+  north — the run (101.275, −64.1)→(104.35, −64.1) passes directly above the
+  drain pad; one via down, or tie at R25.2's pad. This is the airwire KiCad
+  itself proposes.
+
+Nine pads are **deliberately unconnected**: U19.6/U19.9 (CLK1/CLK2) and
+U20 pins 1, 2, 9, 10, 17, 18, 20 (spare port pins). Leave them.
 
 ## What the generator did to the copper
 
@@ -166,6 +198,45 @@ U20 pins 1, 2, 9, 10, 15–18, 20 (spare port pins). Leave them.
   `/CPU/CK1` is exactly one island of {U1.113, TP80.1, R1.1, JP4.1}, CK2
   untouched, and no island any pre-surgery board had was broken.
 
+## The console LED speaks
+
+The AGB's own power indicator becomes the speed indicator, the way
+Division 6's GBAccelerator did it: **solid at stock, strobing slower the
+deeper the underclock (0.4–1 Hz), faster the higher the overclock
+(2–5 Hz)** — the rate itself says how far from stock you are.
+
+How MouseBiteLabs' LED circuit actually works, decoded from the board: the
+green DL1 runs VOUT5 (5 V) → R25 (3.3k) → DL1 → Q9-A → GND, with Q9-A's
+gate held up by R18 unless U10 — a TPS3840DL20 battery supervisor — pulls it
+low. When it does, the green path dies and DL1's floating anode-side node
+**becomes the gate bias for Q9-B**, which grounds the red DL2's cathode:
+a hardware green→red crossover with C68 (10 µF) softening the fade.
+
+The tap respects all of it. Q11 (2N7002) shunts **/DL1A, the green anode
+node, to ground** when PC0 drives its gate high — diverting R25's ~1.5 mA
+so the LED blanks; released, the circuit is exactly stock. The MCU pin
+drives the gate rather than the node because /DL1A floats to ~5 V whenever
+the supervisor cuts the green path — above a 3.3 V pin's clamp. Three
+properties fall out:
+
+- **Fail-stock**: R85 holds the gate low, so an unpopulated NCB, an
+  unprogrammed U20, a fault-holding U20, or an unrouted NCB_BLINK line all
+  leave the console LED behaving exactly as MouseBiteLabs built it.
+- **The battery warning always wins**: at low battery the hardware has
+  already blanked the green and lit the red — on its own untouched branch —
+  so the strobe modulates a dark LED and the red shows steady.
+- **Nothing back-drives**: the tap can only sink the anode node through the
+  FET; no NCB voltage ever reaches the LED circuit.
+
+## The hard lock
+
+JP6, at the pocket's south rim next to JP4, ships **DNP**. Fitted with a 0R
+(or bridged with solder), it straps U20's PC1 to ground and the firmware
+ignores every qualifier: the block boots at 1× and stays there — a plain
+crystal replacement — until the strap is removed. Open, nothing changes.
+The read is live but the intent is set-and-forget: solder it when the
+console's owner should not be able to switch speeds, even accidentally.
+
 ## Firmware map (U20, ATtiny1626)
 
 Port-level map unchanged from the study; only package pin numbers moved.
@@ -177,6 +248,8 @@ Port-level map unchanged from the study; only package pin numbers moved.
 | 11 | PB3 | Status LED | High = on through R84. |
 | 12 | PB2 | /~{RESET} hold | Open-drain only — drive low or float, never high. τ = 18 ms. |
 | 13/14 | PB1/PB0 | SDA/SCL | TWI0, 100 kHz, Si5351 at 0x60. |
+| 15 | PC0 | Console-LED shunt (Q11 gate) | **High = LED blanked.** Driven only after the clock is proven; released in every fault path, where R85 restores the stock LED. |
+| 16 | PC1 | Lock strap (JP6) | Internal pull-up; low = locked at 1×. |
 | 19 | PA0 | UPDI | TP86. Program SYSCFG1.SUT from the factory 64 ms to 0. |
 
 Si5351 cautions from the study: never write register 177 after init (~1.4 ms
@@ -190,12 +263,17 @@ Divider plan and full risk register:
 sequence (reset held until the clock is proven, outputs-off-first against the
 25 MHz power-on hazard, one PLL reset ever), the arming rule (LRST is never a
 trigger; qualifiers edge-trigger only after LRST has read high 50 ms
-post-release), the eight-speed table, and hold-and-blink fault codes.
+post-release), the eight-speed table, hold-and-blink fault codes, the
+console-LED strobe, and the lock strap.
 `firmware/speed_table.h` is **generated** by `firmware/gen_speed_table.py`, which re-derives
 every AN619 register triple from exact rationals and asserts each against the
-study's table before emitting a byte. Builds with avr-gcc plus Microchip's
-ATtiny DFP (`Makefile` takes `DFP=`); 1.4 KB of the 16 KB flash. Flashing —
-first install and every reflash, U20 on the board — is `firmware/FLASHING.md`.
+study's table before emitting a byte — and now also emits `STROBE_HALF`, the
+console-LED half-periods, asserting their shape (solid exactly at 1×,
+monotone toward the extremes, every underclock slower than every overclock)
+so an edit that breaks the convention fails the build. Builds with avr-gcc
+plus Microchip's ATtiny DFP (`Makefile` takes `DFP=`); 1.6 KB of the 16 KB
+flash. Flashing — first install and every reflash, U20 on the board — is
+`firmware/FLASHING.md`.
 
 ## What KiCad's own DRC says
 
@@ -205,13 +283,16 @@ machinery), the NCB adds **exactly eight clearance flags -- the same eight
 the base board itself carries at U6**: adjacent pads of a 0.5 mm-pitch
 MSOP-10 land sit 0.15 mm apart under the 0.2 mm netclass. They are a
 characteristic of the package his board already accepts, at U19's position
-instead of U6's. Nothing else: no new errors, no dangling copper, and the
-**28 unconnected items are exactly the routing handoff above** -- the base
-reports zero, so no net MouseBiteLabs routed (pours included) was broken by
-the surgery. The two real findings this DRC pass surfaced on the way -- a
-through-pad the placement solver could not see (its layer filter missed
-"*.Cu", and JP5 had been seated 0.06 mm from TP14's pad) and the dangling
-diagonal -- are fixed in the generator, not waived.
+instead of U6's. The satellites add **no violations of any kind**. Nothing
+else: no new errors, no dangling copper, and the
+**32 unconnected items are exactly the routing handoff above** — the 28 of
+the block plus NCB_BLINK's two spans, NCB_LOCK, and the /DL1A spur (the
+satellites' three GND pads sit on the front pour and count connected) — and
+the base reports zero, so no net MouseBiteLabs routed (pours included) was
+broken by the surgery. The two real findings this DRC pass surfaced on the
+way -- a through-pad the placement solver could not see (its layer filter
+missed "*.Cu", and JP5 had been seated 0.06 mm from TP14's pad) and the
+dangling diagonal -- are fixed in the generator, not waived.
 
 ## Regenerating and gating
 
@@ -222,4 +303,5 @@ python3 scripts/check_consistency.py       # the full suite, [22] included
 ```
 
 Check [22]'s mutation coverage (a moved part, a stolen net, a cut splice, a
-part parked on foreign copper) lives in `scripts/test_checks.py`.
+part parked on foreign copper, a satellite crossing the board outline) lives
+in `scripts/test_checks.py`.

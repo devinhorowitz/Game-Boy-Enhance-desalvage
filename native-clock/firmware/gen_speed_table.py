@@ -32,9 +32,18 @@ def an619(ratio):
     return p1, p2, p3
 
 
-# (name, numerator, denominator of the speed multiplier)
-SPEEDS = [("1/3x", 1, 3), ("1/2x", 1, 2), ("2/3x", 2, 3), ("0.85x", 17, 20),
-          ("1x", 1, 1), ("1.25x", 5, 4), ("1.5x", 3, 2), ("1.75x", 7, 4)]
+# (name, numerator, denominator of the speed multiplier, console-LED strobe
+#  half-period in 2 ms ticks). The strobe is the Division 6 convention the user
+#  asked for -- solid at stock, slower strobing underclocked, faster strobing
+#  overclocked -- graded so the rate also says HOW FAR from stock: 1/3x blinks
+#  at 0.4 Hz, 0.85x at 1 Hz, 1.25x at 2 Hz, 1.75x at 5 Hz. The halves are a UX
+#  choice, not physics; the assertions below pin the SHAPE (solid exactly at 1x,
+#  monotone toward the extremes, every underclock slower than every overclock)
+#  so an edit that breaks the convention fails the build.
+SPEEDS = [("1/3x", 1, 3, 600), ("1/2x", 1, 2, 450), ("2/3x", 2, 3, 350),
+          ("0.85x", 17, 20, 250),
+          ("1x", 1, 1, 0),
+          ("1.25x", 5, 4, 125), ("1.5x", 3, 2, 80), ("1.75x", 7, 4, 50)]
 IDX_1X = 4
 
 # The study's table, verbatim -- the assertion target.
@@ -57,8 +66,15 @@ def ms_regs(p1, p2, p3):
 def build():
     plla = an619(FB)
     assert plla == PLLA_STUDY, plla
+    halves = [h for _nm, _n, _d, h in SPEEDS]
+    under, over = halves[:IDX_1X], halves[IDX_1X + 1:]
+    assert halves[IDX_1X] == 0, "stock speed must be solid, not strobing"
+    assert all(a > b for a, b in zip(under, under[1:])), under
+    assert all(a > b for a, b in zip(over, over[1:])), over
+    assert min(under) > max(over), (under, over)   # every underclock strobes
+    assert all(0 < h < 2000 for h in under + over) # slower than every overclock
     rows = []
-    for name, n, d in SPEEDS:
+    for name, n, d, _half in SPEEDS:
         ms = FVCO / (F_CK1 * Fraction(n, d))
         p1, p2, p3 = an619(Fraction(ms))
         integer = 1 if (p2 == 0 and Fraction(ms).denominator == 1
@@ -87,7 +103,19 @@ def build():
     for name, regs, integer in rows:
         lines.append("    {{" + ", ".join(f"0x{v:02X}" for v in regs)
                      + f"}}, {integer}}},  /* {name} */")
-    lines += ["};", "", "#endif", ""]
+    lines += [
+        "};",
+        "",
+        "/* Console-LED strobe half-periods in 2 ms ticks; 0 = solid (stock).",
+        " * Division 6 convention, graded: slower strobing the deeper the",
+        " * underclock, faster the higher the overclock, and every underclock",
+        " * slower than every overclock -- asserted at generation time. */",
+        "static const uint16_t STROBE_HALF[SPEED_COUNT] = {"
+        + ", ".join(str(h) for _nm, _n, _d, h in SPEEDS) + "};",
+        "",
+        "#endif",
+        "",
+    ]
     return "\n".join(lines)
 
 
