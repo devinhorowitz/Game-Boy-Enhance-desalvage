@@ -136,7 +136,11 @@ BASE_CK1_DELETE = {(41.8, -60.92898, 41.694064, -61.034916),   # X1 pad-1 spur
                    (43.35, -60.3, 41.8, -60.3),                # west run, JP4 side
                    (43.2, -60.3, 41.8, -60.3),                 # west run, R1 side
                    (43.925, -59.725, 43.35, -60.3),            # dangling on the base too
-                   (45.9, -59.725, 45.9, -59.6)}               # C3 land stub
+                   (45.9, -59.725, 45.9, -59.6),               # C3 land stub
+                   (45.9, -59.6, 46.5, -59.0)}                 # the diagonal the C3 stub
+                                                               # deletion left dangling --
+                                                               # its parallel at (45.9,-58.4)
+                                                               # carries the connection
 BASE_VIA_DELETE = {("/CPU/CK1", (41.7, -59.226)),              # the X1 pad-1 via
                    ("Net-(C4-Pad1)", (41.7, -54.4)),           # the X1 pad-2 via
                    # Two of MouseBiteLabs' ten pocket GND stitching vias. Releasing
@@ -452,10 +456,14 @@ def obstacles(board, win=SEARCH):
     import geom
     segs, vias, pads = geom.collect(board)
     x0, x1, y0, y1 = win[0] - 4, win[1] + 4, win[2] - 4, win[3] + 4
+    # "F.Cu" in lay ALSO has to admit "*.Cu": a through-hole pad declares every
+    # copper layer with the wildcard, and the first filter missed it -- JP5 was
+    # seated 0.06 mm from TP14's through-pad because the solver could not see it.
+    # KiCad's DRC could, which is how it was caught.
     P = [(ref, net, px - (hh if a % 180 == 90 else hw), px + (hh if a % 180 == 90 else hw),
           py - (hw if a % 180 == 90 else hh), py + (hw if a % 180 == 90 else hh))
          for ref, px, py, hw, hh, _cr, lay, net, a in pads
-         if "F.Cu" in lay and x0 < px < x1 and y0 < py < y1]
+         if ("F.Cu" in lay or "*.Cu" in lay) and x0 < px < x1 and y0 < py < y1]
     V = [(vx, vy, 0.35, net) for vx, vy, net in vias
          if x0 < vx < x1 and y0 < vy < y1]        # 0.7 dia, every one measured
     S = [(a, b, c, d, w / 2, net) for a, b, c, d, w, lay, net in segs

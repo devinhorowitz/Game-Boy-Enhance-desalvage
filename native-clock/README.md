@@ -96,7 +96,7 @@ All fourteen parts inside x 37.7–46.6, y −64.0..−48.3 — the crystal pock
 | U20 | (39.800, −57.250) | 0 | | R84 | (41.974, −63.220) | 90 |
 | R83 | (44.721, −60.430) | 90 | | DL3 | (46.100, −51.200) | 90 |
 | C81 | (42.625, −50.418) | 90 | | TP86 | (39.200, −49.400) | 0 |
-| C82 | (45.993, −61.204) | 90 | | JP5 | (37.739, −49.153) | 90 |
+| C82 | (45.989, −60.548) | 90 | | JP5 | (37.658, −49.718) | 90 |
 | R80 | (40.700, −49.400) | 90 | | C84 | (45.162, −48.771) | 0 |
 
 ## The routing list
@@ -121,11 +121,11 @@ the longest run on the list is under 9 mm.
 - **NCB_SDA**: U19.5 (44.7, −52.74) + R80.1 (40.7, −48.58) → U20.13 (41.3, −57.25).
 - **NCB_SCL**: U19.4 (44.2, −52.74) + R81.1 (40.698, −61.52) → U20.14 (41.3, −57.65).
 
-**Supply tree (NCB_VDD):** JP5.2 (37.739, −49.98) → C84.1 (44.387, −48.77),
+**Supply tree (NCB_VDD):** JP5.2 (37.658, −50.54) → C84.1 (44.387, −48.77),
 C81.1 (42.625, −49.64), R80.2 (40.7, −50.23), U19.1 (42.7, −52.74),
 U20.4 (38.3, −56.85), R82.2 (39.2, −61.53), R81.2 (40.698, −63.17),
-C82.1 (45.993, −60.43), U19.7 (44.2, −56.96). Keep C81 in pin 1's loop and
-C82 in pin 7's. **VDD3 tap**: JP5.1 (37.739, −48.33) into VDD3 copper —
+C82.1 (45.989, −59.77), U19.7 (44.2, −56.96). Keep C81 in pin 1's loop and
+C82 in pin 7's. **VDD3 tap**: JP5.1 (37.658, −48.89) into VDD3 copper —
 TP4's old neighbourhood carries it on the inner layers; any clean tap works.
 
 **MCU services:**
@@ -156,8 +156,9 @@ U20 pins 1, 2, 9, 10, 15–18, 20 (spare port pins). Leave them.
   VDD35/GND ties. Kept: the JP4→CK1 chain (the clock entry) and the U1
   pin-39 pour fix.
 - Deleted MouseBiteLabs' dead crystal copper (all of Net-(C4-Pad1), the X1
-  spur, both west runs, the C3 stub, one stub the base ships dangling, the
-  two X1 pad vias) **plus the two released GND stitching vias** — then
+  spur, both west runs, the C3 stub and the diagonal it left dangling, one
+  stub the base ships dangling, the two X1 pad vias) **plus the two released
+  GND stitching vias** — then
   spliced 0.15 mm of track at (43.2, −60.3)→(43.35, −60.3), because the west
   runs were the only tie between CK1's halves. Proven after, from the file:
   `/CPU/CK1` is exactly one island of {U1.113, TP80.1, R1.1, JP4.1}, CK2
@@ -180,6 +181,22 @@ Si5351 cautions from the study: never write register 177 after init (~1.4 ms
 CLK0 glitch); the power-on CLK0 state before I2C init is bench question #1.
 Divider plan and full risk register:
 `../clockxcontrol-integration/PROPOSAL-native-clock-block.md`.
+
+## What KiCad's own DRC says
+
+Run on a zone-refilled copy under MouseBiteLabs' own project rules and
+diffed against his base board by violation position (`scripts/check_drc.py`
+machinery), the NCB adds **exactly eight clearance flags -- the same eight
+the base board itself carries at U6**: adjacent pads of a 0.5 mm-pitch
+MSOP-10 land sit 0.15 mm apart under the 0.2 mm netclass. They are a
+characteristic of the package his board already accepts, at U19's position
+instead of U6's. Nothing else: no new errors, no dangling copper, and the
+**28 unconnected items are exactly the routing handoff above** -- the base
+reports zero, so no net MouseBiteLabs routed (pours included) was broken by
+the surgery. The two real findings this DRC pass surfaced on the way -- a
+through-pad the placement solver could not see (its layer filter missed
+"*.Cu", and JP5 had been seated 0.06 mm from TP14's pad) and the dangling
+diagonal -- are fixed in the generator, not waived.
 
 ## Regenerating and gating
 
