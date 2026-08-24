@@ -80,8 +80,8 @@ the same datasheets before being adopted.
 | C81, C82 | 0.1u 0603 | U19 VDD (pin 1) / VDDO (pin 7) decoupling | |
 | C84 | 1u 0603 | Block bulk capacitance | |
 | TP86, TP87 | — | UPDI + GND pads, 1.0 mm | The in-system programming pair — clip both, and U20 installs or reflashes with the chip on the board. `firmware/FLASHING.md` is the walkthrough. |
-| Q11 | 2N7002 | SOT-23, same part and land as the board's Q6/Q8 | Console-LED shunt — see "The console LED speaks" below. |
-| R85 | 100k 0603 | Q11 gate pulldown | At the gate, so the stock-LED default holds even with the long gate line unrouted. |
+| Q11 | NDC7002N | TSOT-23-6, **back side** — same part and land as the board's Q5/Q9 | Console-LED shunt, both FET halves paralleled — see "The console LED speaks" below. |
+| R85 | 100k 0603 | Q11 gate pulldown, **back side** | At the gate, so the stock-LED default holds even with the long gate line unrouted. |
 | JP6 | 0R 0603, **DNP** | The hard lock | Open = switching works. Fit 0R (or blob it) = locked at 1× forever. See "The hard lock" below. |
 
 Passives are the board's existing 0603 families. The VQFN is the one part
@@ -92,13 +92,16 @@ places QFNs routinely.
 
 Fifteen footprints inside x 37.7–46.6, y −64.0..−48.3 — the crystal pocket —
 plus three satellites: JP6 at the pocket's south rim beside JP4, and Q11/R85
-in the front-side band south of the power LEDs, between MouseBiteLabs' own
-config jumpers (JP2/JP3) and the R-shoulder edge contour. That band was
-chosen deliberately: the LED circuit's own support parts (R25, R10, Q5) live
-on its back, while the empty front clearing around DL1/DL2 itself is
-light-pipe and R-button mechanical space and stays empty. Both satellite
-sites were solved against the same obstacle field as the pocket **plus** the
-board outline, the routed cutouts, and JP2/JP3's true custom-pad extents.
+on the **back side** of the LED corner. The back was chosen after checking
+the original AGB-CPU-01: Nintendo populates the front band by the LEDs with
+NOTHING, so no shell-headroom precedent exists there — while the back of
+this corner is where MouseBiteLabs puts this circuit's own support parts
+(R25, R10, Q5, R66, U14, U17). Q11 and R85 sit inside the envelope those
+parts prove against the rear shell: nearest proven part 3.2 mm away, nearest
+1.0–1.1 mm-tall precedents (Q5, U14) 4.9–8.2 mm, and Q11's TSOT-23-6 is the
+same height class as Q5's own package. Both satellite sites were solved
+against the obstacle field of their own copper side **plus** the board
+outline, the routed cutouts, and the true custom-pad extents.
 
 | Ref | At | Rot | | Ref | At | Rot |
 |-----|----|----|-|-----|----|----|
@@ -110,7 +113,7 @@ board outline, the routed cutouts, and JP2/JP3's true custom-pad extents.
 | C82 | (45.989, −60.548) | 90 | | JP5 | (37.658, −49.718) | 90 |
 | R80 | (40.700, −49.400) | 90 | | C84 | (45.162, −48.771) | 0 |
 | TP87 | (42.800, −58.850) | 0 | | JP6 | (38.500, −64.500) | 90 |
-| Q11 | (101.500, −65.600) | 270 | | R85 | (97.900, −64.800) | 180 |
+| Q11 | (95.500, −62.900) | 90, B side | | R85 | (92.700, −61.600) | 180, B side |
 
 ## The routing list
 
@@ -159,25 +162,30 @@ TP4's old neighbourhood carries it on the inner layers; any clean tap works.
 - **GND**: U19.8, U20.3, U20.21 (the exposed pad — give it the thermal via
   array, 0.3 mm at 1.0 mm pitch, straight into the pour), Y1.2/Y1.4,
   C81.2/C82.2/C84.2, DL3.1, TP87.1 (the programming ground pad at
-  (42.8, −58.85)) — shortest ties into the surrounding pour. The satellites'
-  ground pads — Q11.2 (102.45, −66.54), R85.2 (97.075, −64.8), JP6.2
-  (38.5, −65.325) — already sit on the front pour; DRC on the re-poured copy
-  counts them connected as-is.
+  (42.8, −58.85)) — shortest ties into the surrounding pour. JP6.2
+  (38.5, −65.325) already sits on the front pour; the back-side pair's
+  ground pads are listed with the satellite lines below.
 
-**The satellite lines:**
+**The satellite lines** (Q11/R85 pads are on B.Cu):
 
 - **NCB_LOCK**: U20.16 (40.6, −58.75) → JP6.1 (38.5, −63.675). ~5.6 mm off
   the pocket's south rim. A DC strap read with an internal pull-up — any
   route works.
-- **NCB_BLINK**: U20.15 (41.3, −58.05) → R85.1 (98.725, −64.8) →
-  Q11.1 (100.55, −66.54). The one long run (~60 mm): a gate line toggled at
-  0.4–5 Hz into 100k ∥ a FET gate, so it has no integrity demands — either
-  side, any layer, whatever corridor is free. Keep R85 electrically between
-  the incoming run and the gate as placed.
-- **/DL1A spur**: Q11.3 (101.5, −64.66) to the net's own B.Cu run 0.56 mm
-  north — the run (101.275, −64.1)→(104.35, −64.1) passes directly above the
-  drain pad; one via down, or tie at R25.2's pad. This is the airwire KiCad
-  itself proposes.
+- **NCB_BLINK**: U20.15 (41.3, −58.05, F.Cu) → via → R85.1 (93.525, −61.6)
+  → Q11.3 (94.55, −61.76) + Q11.1 (96.45, −61.76), all on the back. The one
+  long run (~55 mm): a gate line toggled at 0.4–5 Hz into 100k ∥ two FET
+  gates, so it has no integrity demands — any layer, whatever corridor is
+  free; it can ride B.Cu the whole way. Keep R85 electrically between the
+  incoming run and the gates as placed, and tie the paralleled gate pads
+  (1+3) together locally.
+- **/DL1A tie**: the drain row Q11.4 (94.55, −64.04) + Q11.6 (96.45, −64.04)
+  sits at the exact y of the net's own B.Cu run — (101.275, −64.1)→
+  (104.35, −64.1), ~4.4 mm east — and R25.2's pad is at (100.8, −64.475) on
+  the same side. One short B.Cu run ties the paralleled drains straight in;
+  no via needed anywhere on this net.
+- **GND**: Q11.2 (95.5, −61.76), Q11.5 (95.5, −64.04), R85.2
+  (91.875, −61.6) — back-side pour territory; DRC on the re-poured copy
+  counts them connected as-is.
 
 Nine pads are **deliberately unconnected**: U19.6/U19.9 (CLK1/CLK2) and
 U20 pins 1, 2, 9, 10, 17, 18, 20 (spare port pins). Leave them.
@@ -212,12 +220,14 @@ low. When it does, the green path dies and DL1's floating anode-side node
 **becomes the gate bias for Q9-B**, which grounds the red DL2's cathode:
 a hardware green→red crossover with C68 (10 µF) softening the fade.
 
-The tap respects all of it. Q11 (2N7002) shunts **/DL1A, the green anode
-node, to ground** when PC0 drives its gate high — diverting R25's ~1.5 mA
-so the LED blanks; released, the circuit is exactly stock. The MCU pin
-drives the gate rather than the node because /DL1A floats to ~5 V whenever
-the supervisor cuts the green path — above a 3.3 V pin's clamp. Three
-properties fall out:
+The tap respects all of it. Q11 — the same NDC7002N dual FET, in the same
+TSOT-23-6, as the board's own Q5 and Q9, mounted on the **back side** beside
+the circuit it serves, both halves paralleled — shunts **/DL1A, the green
+anode node, to ground** when PC0 drives its gates high, diverting R25's
+~1.5 mA so the LED blanks; released, the circuit is exactly stock. The MCU
+pin drives the gates rather than the node because /DL1A floats to ~5 V
+whenever the supervisor cuts the green path — above a 3.3 V pin's clamp.
+Three properties fall out:
 
 - **Fail-stock**: R85 holds the gate low, so an unpopulated NCB, an
   unprogrammed U20, a fault-holding U20, or an unrouted NCB_BLINK line all
@@ -283,16 +293,18 @@ machinery), the NCB adds **exactly eight clearance flags -- the same eight
 the base board itself carries at U6**: adjacent pads of a 0.5 mm-pitch
 MSOP-10 land sit 0.15 mm apart under the 0.2 mm netclass. They are a
 characteristic of the package his board already accepts, at U19's position
-instead of U6's. The satellites add **no violations of any kind**. Nothing
-else: no new errors, no dangling copper, and the
-**32 unconnected items are exactly the routing handoff above** — the 28 of
-the block plus NCB_BLINK's two spans, NCB_LOCK, and the /DL1A spur (the
-satellites' three GND pads sit on the front pour and count connected) — and
-the base reports zero, so no net MouseBiteLabs routed (pours included) was
-broken by the surgery. The two real findings this DRC pass surfaced on the
-way -- a through-pad the placement solver could not see (its layer filter
-missed "*.Cu", and JP5 had been seated 0.06 mm from TP14's pad) and the
-dangling diagonal -- are fixed in the generator, not waived.
+instead of U6's. The satellites — front and back — add **no violations of
+any kind**. Nothing else: no new errors, no dangling copper, and the
+**34 unconnected items are exactly the routing handoff above** — the 28 of
+the block plus NCB_BLINK's three spans (the front-to-back hop and the two
+gate ties), NCB_LOCK, and the /DL1A pair (drain-to-drain, and Q11.6 to
+R25.2 — the tie KiCad itself proposes). The satellites' GND pads sit in
+pour territory on their own sides and count connected. The base reports
+zero, so no net MouseBiteLabs routed (pours included) was broken by the
+surgery. The two real findings this DRC pass surfaced on the way -- a
+through-pad the placement solver could not see (its layer filter missed
+"*.Cu", and JP5 had been seated 0.06 mm from TP14's pad) and the dangling
+diagonal -- are fixed in the generator, not waived.
 
 ## Regenerating and gating
 
