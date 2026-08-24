@@ -218991,14 +218991,6 @@
 		(uuid "5766e0f4-2655-42b4-ab12-25d4bdb34de9")
 	)
 	(segment
-		(start 45.9 -59.6)
-		(end 46.5 -59)
-		(width 0.25)
-		(layer "F.Cu")
-		(net 3)
-		(uuid "5d9dbd77-fa0f-43fd-a2ec-cc63badccad0")
-	)
-	(segment
 		(start 48 -58)
 		(end 47 -59)
 		(width 0.25)
@@ -273324,7 +273316,7 @@
 	(footprint "Bucketmouse:R_0603_1608Metric_Boxed"
 		(layer "F.Cu")
 		(uuid "3204618a-5b69-432a-7794-e4b4c5801de0")
-		(at 37.739 -49.153 90)
+		(at 37.658 -49.718 90)
 		(descr "Supply link into the block. On THIS board it must be FITTED and JP4 must be bridged before the console can boot: the crystal is deleted, so the CPU's only clock is U19's. It exists as the power-cut point for debug.")
 		(tags "ncb native clock block")
 		(attr smd)
@@ -273534,7 +273526,7 @@
 	(footprint "Bucketmouse:C_0603_1608Metric_Boxed_2"
 		(layer "F.Cu")
 		(uuid "1c936fda-b407-002f-07c5-4dbd837eea6b")
-		(at 45.993 -61.204 90)
+		(at 45.989 -60.548 90)
 		(descr "U19 VDDO decoupling -- keep the routed loop to pin 7 short.")
 		(tags "ncb native clock block")
 		(attr smd)

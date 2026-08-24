@@ -2292,7 +2292,8 @@ def check_native_board():
               px - (hh if a % 180 == 90 else hw), px + (hh if a % 180 == 90 else hw),
               py - (hw if a % 180 == 90 else hh), py + (hw if a % 180 == 90 else hh))
              for r, px, py, hw, hh, _cr, lay, net, a in pads
-             if "F.Cu" in lay and x0 < px < x1 and y0 < py < y1
+             if ("F.Cu" in lay or "*.Cu" in lay)
+             and x0 < px < x1 and y0 < py < y1
              and r.split(".")[0] != ref]
         V = [(vx, vy, 0.35, net) for vx, vy, net in vias
              if x0 < vx < x1 and y0 < vy < y1]

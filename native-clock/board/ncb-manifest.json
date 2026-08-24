@@ -1,5 +1,5 @@
 {
- "output": "081e51a80a88c520",
+ "output": "c451356dd81d50f8",
  "placements": {
   "C81": {
    "min_clearance_mm": 0.78,
@@ -8,10 +8,10 @@
    "y": -50.418
   },
   "C82": {
-   "min_clearance_mm": 0.254,
+   "min_clearance_mm": 0.2,
    "rot": 90,
-   "x": 45.993,
-   "y": -61.204
+   "x": 45.989,
+   "y": -60.548
   },
   "C84": {
    "min_clearance_mm": 0.204,
@@ -26,10 +26,10 @@
    "y": -51.2
   },
   "JP5": {
-   "min_clearance_mm": 0.214,
+   "min_clearance_mm": 0.204,
    "rot": 90,
-   "x": 37.739,
-   "y": -49.153
+   "x": 37.658,
+   "y": -49.718
   },
   "R80": {
    "min_clearance_mm": 0.219,
