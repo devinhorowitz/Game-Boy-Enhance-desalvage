@@ -1,5 +1,5 @@
 {
- "output": "c451356dd81d50f8",
+ "output": "173c4959314164b7",
  "placements": {
   "C81": {
    "min_clearance_mm": 0.78,
@@ -66,6 +66,12 @@
    "rot": 0,
    "x": 39.2,
    "y": -49.4
+  },
+  "TP87": {
+   "min_clearance_mm": 0.342,
+   "rot": 0,
+   "x": 42.8,
+   "y": -58.85
   },
   "U19": {
    "min_clearance_mm": 0.325,

@@ -79,7 +79,7 @@ the same datasheets before being adopted.
 | JP5 | 0R 0603 | Supply link | See build conditions. |
 | C81, C82 | 0.1u 0603 | U19 VDD (pin 1) / VDDO (pin 7) decoupling | |
 | C84 | 1u 0603 | Block bulk capacitance | |
-| TP86 | — | UPDI pad, 1.0 mm | Program U20 in-system: power the board, clip TP86 + any GND test point. |
+| TP86, TP87 | — | UPDI + GND pads, 1.0 mm | The in-system programming pair — clip both, and U20 installs or reflashes with the chip on the board. `firmware/FLASHING.md` is the walkthrough. |
 
 Passives are the board's existing 0603 families. The VQFN is the one part
 that wants hot air or an assembly line rather than an iron; PCBWay's line
@@ -87,7 +87,7 @@ places QFNs routinely.
 
 ## Where everything is
 
-All fourteen parts inside x 37.7–46.6, y −64.0..−48.3 — the crystal pocket.
+All fifteen footprints inside x 37.7–46.6, y −64.0..−48.3 — the crystal pocket.
 
 | Ref | At | Rot | | Ref | At | Rot |
 |-----|----|----|-|-----|----|----|
@@ -98,6 +98,7 @@ All fourteen parts inside x 37.7–46.6, y −64.0..−48.3 — the crystal pock
 | C81 | (42.625, −50.418) | 90 | | TP86 | (39.200, −49.400) | 0 |
 | C82 | (45.989, −60.548) | 90 | | JP5 | (37.658, −49.718) | 90 |
 | R80 | (40.700, −49.400) | 90 | | C84 | (45.162, −48.771) | 0 |
+| TP87 | (42.800, −58.850) | 0 | | | | |
 
 ## The routing list
 
@@ -143,9 +144,10 @@ TP4's old neighbourhood carries it on the inner layers; any clean tap works.
 - **NCB_UPDI**: U20.19 (39.4, −58.75) → TP86.1 (39.2, −49.4).
 - **GND**: U19.8, U20.3, U20.21 (the exposed pad — give it the thermal via
   array, 0.3 mm at 1.0 mm pitch, straight into the pour), Y1.2/Y1.4,
-  C81.2/C82.2/C84.2, DL3.1 — shortest ties into the surrounding pour.
+  C81.2/C82.2/C84.2, DL3.1, TP87.1 (the programming ground pad at
+  (42.8, −58.85)) — shortest ties into the surrounding pour.
 
-Nine pads are **deliberately unconnected**: U19.6/U19.9 (CLK1/CLK2) and
+Eleven pads are **deliberately unconnected**: U19.6/U19.9 (CLK1/CLK2) and
 U20 pins 1, 2, 9, 10, 15–18, 20 (spare port pins). Leave them.
 
 ## What the generator did to the copper
@@ -181,6 +183,19 @@ Si5351 cautions from the study: never write register 177 after init (~1.4 ms
 CLK0 glitch); the power-on CLK0 state before I2C init is bench question #1.
 Divider plan and full risk register:
 `../clockxcontrol-integration/PROPOSAL-native-clock-block.md`.
+
+## Firmware
+
+`firmware/` is the complete U20 program: `firmware/main.c` implements the study's boot
+sequence (reset held until the clock is proven, outputs-off-first against the
+25 MHz power-on hazard, one PLL reset ever), the arming rule (LRST is never a
+trigger; qualifiers edge-trigger only after LRST has read high 50 ms
+post-release), the eight-speed table, and hold-and-blink fault codes.
+`firmware/speed_table.h` is **generated** by `firmware/gen_speed_table.py`, which re-derives
+every AN619 register triple from exact rationals and asserts each against the
+study's table before emitting a byte. Builds with avr-gcc plus Microchip's
+ATtiny DFP (`Makefile` takes `DFP=`); 1.4 KB of the 16 KB flash. Flashing —
+first install and every reflash, U20 on the board — is `firmware/FLASHING.md`.
 
 ## What KiCad's own DRC says
 
