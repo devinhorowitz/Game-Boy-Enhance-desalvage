@@ -67,9 +67,22 @@ Nothing in this Makefile goes near it.
 A fault pattern comes with the console held in reset, deliberately: the
 firmware refuses to release a CPU into an unproven clock.
 
+The **console's own green power LED** is the second indicator: solid at
+stock, strobing slowly when underclocked (0.4–1 Hz), fast when overclocked
+(2–5 Hz). It needs Q11/R85 and the NCB_BLINK line routed; unrouted or
+faulted, it simply behaves stock. The red low-battery indication is
+hardware-driven and unaffected either way.
+
+**The lock strap (JP6)**: fitted, the firmware ignores every speed combo and
+the block stays at 1× — and none of this affects programming. UPDI flashing
+works exactly the same with JP6 fitted, open, or the satellites unrouted.
+
 ## First-power checklist
 
 1. `make fuses`, then `make flash` (order does not matter).
-2. JP4 bridged, JP5 fitted (the board's standing build conditions).
+2. JP4 bridged, JP5 fitted (the board's standing build conditions); JP6
+   open unless you want the block locked at 1×.
 3. Power on: one LED blip, console boots at stock speed.
 4. Hold L+R+Start, tap D-pad Right/Left to step speed, Down to return to 1×.
+5. If Q11/R85/NCB_BLINK are routed: the power LED strobes at any non-stock
+   speed and sits solid at 1×.

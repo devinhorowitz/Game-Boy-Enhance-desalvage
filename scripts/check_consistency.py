@@ -77,12 +77,14 @@ retired check, not a missing one.
   [22] NATIVE BOARD   -- the native-clock fork is byte-for-byte what build_native.py
                          produces, and the committed FILE independently honours the
                          contract the generator promises: every new pad on its intended
-                         net (the four deliberately-unconnected pins netless), CK1 whole
+                         net (the deliberately-unconnected pins netless), CK1 whole
                          as exactly the four pads the splice serves, CXC_CLK stripped to
                          its two pads, the crystal set gone, the population flips taken,
-                         and every new part's pads re-measured at >= 0.2 mm from foreign
-                         copper -- by a reader that shares no code with the solver that
-                         placed them. [ERROR]
+                         every new part's pads re-measured at >= 0.2 mm from foreign
+                         copper in its own window, and the satellite parts re-measured
+                         against the outline, cutouts, and custom-pad extents the
+                         copper field cannot see -- by a reader that shares no code
+                         with the solver that placed them. [ERROR]
 
 Exit: nonzero if any ERROR-level check fails. Warnings do not fail the build.
 Needs: python3 and the standard library. Nothing else -- no KiCad, no pip, no container.
@@ -2281,14 +2283,17 @@ def check_native_board():
         ok(f"CXC_CLK stripped to its two pads; CK2 untouched ({ck2[0] if ck2 else '?'})")
 
     # ---- 3. clearance, re-measured by a different reader --------------------------
+    # Each part measures inside ITS OWN window (the pocket for the block, STRIP /
+    # RIM for the satellites): a field windowed on the pocket alone would hand the
+    # LED-corner parts an empty obstacle list and wave them through blind.
     segs, vias, pads = geom.collect(b)
     worst_all = 1e9
     offender = None
     for ref, kind, _v, _tx, _ty, _rot, netmap, _d in bn.PARTS:
         fp = fps[ref]
         x, y, rot = fp.at
-        x0, x1, y0, y1 = (bn.SEARCH[0] - 4, bn.SEARCH[1] + 4,
-                          bn.SEARCH[2] - 4, bn.SEARCH[3] + 4)
+        win = bn.WINDOW.get(ref, bn.SEARCH)
+        x0, x1, y0, y1 = (win[0] - 4, win[1] + 4, win[2] - 4, win[3] + 4)
         P = [(r, net,
               px - (hh if a % 180 == 90 else hw), px + (hh if a % 180 == 90 else hw),
               py - (hw if a % 180 == 90 else hh), py + (hw if a % 180 == 90 else hh))
@@ -2310,6 +2315,21 @@ def check_native_board():
     else:
         ok(f"all {len(bn.PARTS)} new parts re-measured at >= {bn.CLR} mm from foreign "
            f"copper (tightest: {offender} at {worst_all:.3f} mm)")
+
+    # ---- 3b. the constraints copper cannot express, re-measured from the file -----
+    # The satellite windows border the R-shoulder outline, the shell-post cutouts,
+    # and JP2/JP3's custom-primitive pads (whose stored anchors understate their
+    # copper). hard_field re-reads all three from the COMMITTED file and hard_ok
+    # re-judges every new part where it actually sits.
+    hard = bn.hard_field(b)
+    hviol = [ref for ref, kind, _v, _tx, _ty, _rot, netmap, _d in bn.PARTS
+             if not bn.hard_ok(kind, fps[ref].at[0], fps[ref].at[1],
+                               int(fps[ref].at[2]) % 360, netmap, hard)]
+    if hviol:
+        err(f"parts violate the outline/cutout/custom-pad constraints: {hviol}")
+    else:
+        ok(f"outline, {len(hard[1])} cutouts, {len(hard[2])} custom-pad extents "
+           "re-measured clear for every new part")
 
     # ---- 4. the manifest tells the truth about where things are --------------------
     drift = [r for r, pl in man.get("placements", {}).items()
