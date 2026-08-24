@@ -2260,8 +2260,9 @@ def check_native_board():
             + (f" (+{len(bad) - 6} more)" if len(bad) > 6 else ""))
     else:
         n_pads = sum(len(p[6]) for p in bn.PARTS)
-        ok(f"all {n_pads} new pads carry their intended nets, "
-           "including the four deliberately-unconnected pins")
+        n_open = sum(1 for p in bn.PARTS for v in p[6].values() if v is None)
+        ok(f"all {n_pads} new pads carry their intended nets, including the "
+           f"{n_open} deliberately-unconnected pins")
 
     ntab = {nm: no for no, nm in kisexp.net_table(b).items()}
     isl = [sorted(i) for i in kisexp.net_islands(b, ntab["/CPU/CK1"])]

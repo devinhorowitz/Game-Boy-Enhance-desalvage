@@ -207,8 +207,11 @@ PARTS = [
      "leaves real drive margin at 3.3 V where the board's green part (3.2 V) would "
      "not. Pad 1 is the cathode, matching DL1/DL2's convention."),
     ("TP86", "tp", "UPDI", 39.20, -49.20, 0, {"1": "NCB_UPDI"},
-     "UPDI programming pad for U20. Power the board normally and clip UPDI + any "
-     "GND test point."),
+     "UPDI programming pad for U20. Power the board, clip TP86 + TP87, and U20 "
+     "installs or reflashes in-system -- see native-clock/firmware/FLASHING.md."),
+    ("TP87", "tp", "GND", 42.80, -58.85, 0, {"1": "GND"},
+     "Programming ground for the UPDI hookup -- the nearest legal pad site to "
+     "TP86 the packed pocket allows, mid-block between U19 and U20."),
 ]
 
 
@@ -527,7 +530,7 @@ def _out(placed, ref, pad, reach=1.9):
 # decouplers that would otherwise squat there; everything else radiates outward
 # from the part it serves.
 PLACE_ORDER = ("U19", "Y1", "U20", "R83", "C81", "C82", "R80", "R81",
-               "R82", "R84", "DL3", "TP86", "JP5", "C84")
+               "R82", "R84", "DL3", "JP5", "C84", "TP86", "TP87")
 
 
 def retarget(ref, placed):
