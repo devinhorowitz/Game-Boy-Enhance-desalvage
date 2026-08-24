@@ -2283,9 +2283,11 @@ def check_native_board():
         ok(f"CXC_CLK stripped to its two pads; CK2 untouched ({ck2[0] if ck2 else '?'})")
 
     # ---- 3. clearance, re-measured by a different reader --------------------------
-    # Each part measures inside ITS OWN window (the pocket for the block, STRIP /
-    # RIM for the satellites): a field windowed on the pocket alone would hand the
-    # LED-corner parts an empty obstacle list and wave them through blind.
+    # Each part measures inside ITS OWN window and on ITS OWN side (the pocket
+    # for the block, the BACK of the LED corner for Q11/R85, the rim for JP6):
+    # a field windowed on the pocket alone would hand the satellites an empty
+    # obstacle list and wave them through blind, and a front-side field would do
+    # the same for the back-side pair.
     segs, vias, pads = geom.collect(b)
     worst_all = 1e9
     offender = None
@@ -2293,19 +2295,20 @@ def check_native_board():
         fp = fps[ref]
         x, y, rot = fp.at
         win = bn.WINDOW.get(ref, bn.SEARCH)
+        cu = bn.SIDE.get(ref, "F") + ".Cu"
         x0, x1, y0, y1 = (win[0] - 4, win[1] + 4, win[2] - 4, win[3] + 4)
         P = [(r, net,
               px - (hh if a % 180 == 90 else hw), px + (hh if a % 180 == 90 else hw),
               py - (hw if a % 180 == 90 else hh), py + (hw if a % 180 == 90 else hh))
              for r, px, py, hw, hh, _cr, lay, net, a in pads
-             if ("F.Cu" in lay or "*.Cu" in lay)
+             if (cu in lay or "*.Cu" in lay)
              and x0 < px < x1 and y0 < py < y1
              and r.split(".")[0] != ref]
         V = [(vx, vy, 0.35, net) for vx, vy, net in vias
              if x0 < vx < x1 and y0 < vy < y1]
         S = [(a, c, d, e, w / 2, net) for a, c, d, e, w, lay, net in segs
-             if lay == "F.Cu" and (x0 < a < x1 and y0 < c < y1
-                                   or x0 < d < x1 and y0 < e < y1)]
+             if lay == cu and (x0 < a < x1 and y0 < c < y1
+                               or x0 < d < x1 and y0 < e < y1)]
         g = bn.worst_gap(kind, x, y, int(rot) % 360, netmap, (P, V, S))
         if g < worst_all:
             worst_all, offender = g, ref
@@ -2324,7 +2327,8 @@ def check_native_board():
     hard = bn.hard_field(b)
     hviol = [ref for ref, kind, _v, _tx, _ty, _rot, netmap, _d in bn.PARTS
              if not bn.hard_ok(kind, fps[ref].at[0], fps[ref].at[1],
-                               int(fps[ref].at[2]) % 360, netmap, hard)]
+                               int(fps[ref].at[2]) % 360, netmap, hard,
+                               bn.SIDE.get(ref, "F"))]
     if hviol:
         err(f"parts violate the outline/cutout/custom-pad constraints: {hviol}")
     else:

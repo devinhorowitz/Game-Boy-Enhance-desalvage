@@ -19,17 +19,24 @@ clockxcontrol-integration/PROPOSAL-native-clock-block.md, amended by this file w
 the pocket's real obstacle field overruled it.
 
 Two satellites live outside the pocket, each because its job is somewhere else.
-Q11+R85 sit in the south strip by the power LEDs: Q11 is an open-drain shunt on
-/DL1A, the GREEN power LED's anode node, so U20 can strobe the console's own LED as
+Q11+R85 sit on the BACK of the LED corner: Q11 is an open-drain shunt on /DL1A,
+the GREEN power LED's anode node, so U20 can strobe the console's own LED as
 a speed indicator (fast strobe overclocked, slow strobe underclocked, solid at
 stock) the way Division 6's GBAccelerator did. The tap can only BLANK the LED, never
 back-drive it: DL1's anode floats to ~VOUT5 (5 V) when the battery supervisor cuts
 the green path, above the MCU pin's clamp, so the pin drives a FET gate instead of
 the node -- and with R85 holding that gate low, an absent, unprogrammed, or
 unrouted NCB leaves the LED circuit exactly stock. The red low-battery LED is on its
-own branch and is never touched. JP6 sits at the pocket's south rim beside JP4: a
-DNP 0603 strap to GND on U20's PC1; fit it and the firmware refuses every speed
-change, making the block a plain 1x crystal replacement -- the hard lock.
+own branch and is never touched. They are BACK-side parts deliberately: the front
+band by the LEDs is bare on Nintendo's own AGB-CPU-01 (no populated precedent for
+shell headroom there -- validated against the original board), while the BACK of
+this corner is where MouseBiteLabs puts this circuit's own support parts. Q11 is
+the same NDC7002N dual FET, in the same TSOT-23-6, as his Q5 and Q9 -- both
+halves paralleled so no pad floats -- and both satellites sit inside the envelope
+his own back-side parts prove against the rear shell. JP6 sits at the pocket's
+south rim beside JP4: a DNP 0603 strap to GND on U20's PC1; fit it and the
+firmware refuses every speed change, making the block a plain 1x crystal
+replacement -- the hard lock.
 
 THE BOARD BOOTS ONLY AS A CLOCK BUILD. X1/C3/C4 are deleted outright, so U19 through
 R83 and a BRIDGED JP4 is the CPU's only clock source, and JP5 must be fitted. That
@@ -83,16 +90,22 @@ BODY_GAP = 0.25    # body-to-body gap between NEW parts (routing room for the hu
 # check enforces them; this box only keeps the search from wandering off entirely.
 SEARCH = (36.8, 47.4, -64.6, -47.9)      # x0, x1, y0(top/north), y1(bottom/south)
 
-# The two satellite windows (see the header). STRIP is the front-side band south of
-# the power LEDs, between MouseBiteLabs' config jumpers (JP2/JP3 at y=-67) and the
-# R-shoulder edge contour -- the LED circuit's own support parts (R25, R10, Q5) live
-# on ITS BACK, so the front band is proven territory, unlike the empty front
-# clearing around DL1/DL2 itself, which is left alone as light-pipe and R-button
-# mechanical space. RIM is the band along the pocket's south wall where JP4 already
-# sits. Parts not named in WINDOW place in SEARCH as always.
-STRIP = (95.8, 104.0, -68.4, -63.3)
+# The two satellite windows (see the header). BSTRIP is the BACK of the LED
+# corner -- the region bounded by MouseBiteLabs' own back-side parts (R25/R10
+# south, R66/Q5 east, C72/U14 north, the JP2/JP3 backs west), chosen over the
+# front band after the original AGB-CPU-01 was checked and found to populate
+# that front band with NOTHING (no shell-headroom precedent), while the back of
+# this corner is where his 0.55-1.1 mm parts already live against the rear
+# shell. RIM is the band along the pocket's south wall where JP4 already sits.
+# Parts not named in WINDOW place in SEARCH as always; parts named in SIDE are
+# BACK-side footprints, solved against B.Cu copper. KiCad stores back-footprint
+# pad locals PRE-FLIPPED (proven against Q5: pad 6's stored local + at lands
+# exactly on its routed B.Cu segment), so global = at + rot(local) on either
+# side and no mirror ever enters the arithmetic -- only the layer names change.
+BSTRIP = (91.0, 107.0, -67.0, -56.0)
 RIM = (36.0, 47.5, -67.8, -63.0)
-WINDOW = {"Q11": STRIP, "R85": STRIP, "JP6": RIM}
+WINDOW = {"Q11": BSTRIP, "R85": BSTRIP, "JP6": RIM}
+SIDE = {"Q11": "B", "R85": "B"}
 
 # New parts fabricated UNFITTED: JP6 is a config strap, open by default -- open means
 # speed switching works; a 0R (or a solder blob) locks the block at 1x forever.
@@ -248,21 +261,28 @@ PARTS = [
      "works. Fitted with 0R or a solder blob: U20's PC1 reads low and the "
      "firmware refuses every speed change -- the block becomes a fixed 1x "
      "crystal replacement. Pad 1 faces U20; pad 2 is the ground side."),
-    ("Q11", "sot23", "2N7002", 101.50, -65.60, 270, {
-        "1": "NCB_BLINK", "2": "GND", "3": "/DL1A"},
-     "Console-LED shunt, the same 2N7002 MouseBiteLabs already fits at Q6/Q8. "
-     "Drain taps /DL1A -- the GREEN power LED's anode node, 0.6 mm north on its "
-     "own B.Cu run -- so pulling the gate high diverts R25's 1.5 mA and blanks "
-     "the LED; releasing it returns the stock circuit. The gate, not the node, "
-     "meets the MCU because /DL1A floats to ~VOUT5 (5 V) whenever the battery "
-     "supervisor U10 cuts the green path -- above PC0's clamp. The red "
-     "low-battery LED (DL2) branch is untouched, and because a low battery "
-     "already blanks the green hardware-side, the red warning always wins over "
-     "the strobe."),
-    ("R85", "r0603", "100k", 97.90, -64.80, 180, {"1": "NCB_BLINK", "2": "GND"},
-     "Q11 gate pulldown, placed at the gate so the default holds without the "
-     "long NCB_BLINK run routed: NCB absent, U20 unprogrammed, or line unrouted "
-     "all leave the FET off and the LED circuit exactly stock."),
+    ("Q11", "tsot23", "NDC7002N", 95.50, -62.90, 90, {
+        "1": "NCB_BLINK", "2": "GND", "3": "NCB_BLINK",
+        "4": "/DL1A", "5": "GND", "6": "/DL1A"},
+     "Console-LED shunt -- the same NDC7002N dual FET, in the same TSOT-23-6 "
+     "land, as MouseBiteLabs' own Q5 and Q9, on the BACK side where his Q5 "
+     "(1.0 mm, 8 mm east) and the LED circuit's other support parts prove the "
+     "rear shell's headroom. Both halves are paralleled (G1+G2, D1+D2, S1+S2) "
+     "so no pad floats and no gate is left undefined. Drains tap /DL1A -- the "
+     "GREEN power LED's anode node, whose own B.Cu run passes 4 mm east at "
+     "this row's exact y -- so pulling the gates high diverts R25's 1.5 mA and "
+     "blanks the LED; released, the circuit is exactly stock. The gate, not "
+     "the node, meets the MCU because /DL1A floats to ~VOUT5 (5 V) whenever "
+     "the battery supervisor U10 cuts the green path -- above PC0's clamp. The "
+     "red low-battery branch is untouched, and because a low battery already "
+     "blanks the green hardware-side, the red warning always wins over the "
+     "strobe. Pinout per NDC7002N: 1=G1 2=S1 3=G2 4=D2 5=S2 6=D1, the same "
+     "assignment Q9's own wiring confirms on this board."),
+    ("R85", "r0603", "100k", 92.70, -61.60, 180, {"1": "NCB_BLINK", "2": "GND"},
+     "Q11 gate pulldown, back side, pad 1 facing the gate row 1 mm east, so "
+     "the default holds without the long NCB_BLINK run routed: NCB absent, U20 "
+     "unprogrammed, or line unrouted all leave the FETs off and the LED "
+     "circuit exactly stock."),
 ]
 
 
@@ -419,11 +439,15 @@ GEOM = {
             + [(str(q + 11), 1.5, 0.8 - 0.4 * q, 0.8, 0.2) for q in range(5)]
             + [(str(q + 16), 0.8 - 0.4 * q, -1.5, 0.2, 0.8) for q in range(5)]
             + [("21", 0.0, 0.0, 1.8, 1.8)],
-    # Measured off Q1's land (Bucketmouse:SOT-23, same land Q6/Q8's 2N7002s use):
-    # pins 1/2 west at y = +/-0.95, pin 3 east on the centreline, 1.475 x 0.6 pads.
-    "sot23": [("1", -0.9375, 0.95, 1.475, 0.6),
-              ("2", -0.9375, -0.95, 1.475, 0.6),
-              ("3", 0.9375, 0.0, 1.475, 0.6)],
+    # Measured off Q5's land (Bucketmouse:TSOT-23-6, the same land Q9 uses):
+    # pins 1/2/3 west top-to-bottom, 4/5/6 east bottom-to-top, 0.95 mm pitch,
+    # 1.325 x 0.6 pads at +/-1.1375.
+    "tsot23": [("1", -1.1375, 0.95, 1.325, 0.6),
+               ("2", -1.1375, 0.0, 1.325, 0.6),
+               ("3", -1.1375, -0.95, 1.325, 0.6),
+               ("4", 1.1375, -0.95, 1.325, 0.6),
+               ("5", 1.1375, 0.0, 1.325, 0.6),
+               ("6", 1.1375, 0.95, 1.325, 0.6)],
 }
 # Body envelopes (w, h) at rot 0, for new-part-to-new-part spacing. Each must
 # cover BOTH the physical body and the full pad span -- an envelope that
@@ -435,7 +459,7 @@ GEOM = {
 BODY = {"msop10": (5.85, 3.2), "tssop14": (7.2, 5.0), "xtal3225": (3.2, 3.6),
         "vqfn20": (3.8, 3.8),
         "r0603": (2.5, 1.0), "c0603": (2.5, 1.0), "led0603": (2.8, 1.0),
-        "sot23": (3.4, 2.6),
+        "tsot23": (3.7, 2.6),
         "tp": (1.4, 1.4)}
 for _k, (_bw, _bh) in BODY.items():
     _sx = max(abs(_lx) + _w / 2 for _p, _lx, _ly, _w, _h in GEOM[_k]) * 2
@@ -456,7 +480,7 @@ MODEL = {"msop10": "Package_SO.3dshapes/MSOP-10_3x3mm_P0.5mm",
          "r0603": "Resistor_SMD.3dshapes/R_0603_1608Metric",
          "c0603": "Capacitor_SMD.3dshapes/C_0603_1608Metric",
          "led0603": "LED_SMD.3dshapes/LED_0603_1608Metric",
-         "sot23": "Package_TO_SOT_SMD.3dshapes/SOT-23"}
+         "tsot23": "Package_TO_SOT_SMD.3dshapes/TSOT-23-6"}
 LIBNAME = {"msop10": "Bucketmouse:MSOP-10_3x3mm_P0.5mm",
            "vqfn20": "NCB:VQFN-20-1EP_3x3mm_P0.4mm_EP1.8x1.8mm",
            "tssop14": "Bucketmouse:TSSOP-14_4.4x5mm_P0.65mm",
@@ -464,7 +488,7 @@ LIBNAME = {"msop10": "Bucketmouse:MSOP-10_3x3mm_P0.5mm",
            "r0603": "Bucketmouse:R_0603_1608Metric_Boxed",
            "c0603": "Bucketmouse:C_0603_1608Metric_Boxed_2",
            "led0603": "Bucketmouse:LED_0603_1608Metric_Pad1.05x0.95mm_HandSolder",
-           "sot23": "Bucketmouse:SOT-23",
+           "tsot23": "Bucketmouse:TSOT-23-6",
            "tp": "Bucketmouse:TestPoint_Pad_D1.0mm"}
 
 
@@ -513,24 +537,29 @@ def _rect_seg_gap(x0, x1, y0, y1, sx0, sy0, sx1, sy1, hw):
     return best
 
 
-def obstacles(board, win=SEARCH):
-    """Existing F.Cu copper near one search window, with nets: pads, vias, segments."""
+def obstacles(board, win=SEARCH, side="F"):
+    """Existing copper on one SIDE near one search window, with nets.
+
+    side selects the copper layer a surface part fights with: "F" for the
+    pocket and the rim, "B" for the satellites on the back of the LED corner.
+    Vias are through and count on both sides."""
     import geom
     segs, vias, pads = geom.collect(board)
     x0, x1, y0, y1 = win[0] - 4, win[1] + 4, win[2] - 4, win[3] + 4
-    # "F.Cu" in lay ALSO has to admit "*.Cu": a through-hole pad declares every
+    cu = side + ".Cu"
+    # the side layer ALSO has to admit "*.Cu": a through-hole pad declares every
     # copper layer with the wildcard, and the first filter missed it -- JP5 was
     # seated 0.06 mm from TP14's through-pad because the solver could not see it.
     # KiCad's DRC could, which is how it was caught.
     P = [(ref, net, px - (hh if a % 180 == 90 else hw), px + (hh if a % 180 == 90 else hw),
           py - (hw if a % 180 == 90 else hh), py + (hw if a % 180 == 90 else hh))
          for ref, px, py, hw, hh, _cr, lay, net, a in pads
-         if ("F.Cu" in lay or "*.Cu" in lay) and x0 < px < x1 and y0 < py < y1]
+         if (cu in lay or "*.Cu" in lay) and x0 < px < x1 and y0 < py < y1]
     V = [(vx, vy, 0.35, net) for vx, vy, net in vias
          if x0 < vx < x1 and y0 < vy < y1]        # 0.7 dia, every one measured
     S = [(a, b, c, d, w / 2, net) for a, b, c, d, w, lay, net in segs
-         if lay == "F.Cu" and (x0 < a < x1 and y0 < b < y1
-                               or x0 < c < x1 and y0 < d < y1)]
+         if lay == cu and (x0 < a < x1 and y0 < b < y1
+                           or x0 < c < x1 and y0 < d < y1)]
     return P, V, S
 
 
@@ -664,6 +693,8 @@ def hard_field(board):
         fat = re.search(r"^\t\t\(at ([-\d.]+) ([-\d.]+)(?: ([-\d.]+))?\)", blk, re.M)
         fx, fy = float(fat.group(1)), float(fat.group(2))
         frot = float(fat.group(3) or 0)
+        flay = re.search(r'^\t\t\(layer "([FB])\.Cu"\)', blk, re.M)
+        fside = flay.group(1) if flay else "F"
         ext = None
         for pm in re.finditer(r'^\t\t\(pad "[^"]*" smd custom', blk, re.M):
             pb = blk.find("\n\t\t(pad ", pm.start() + 1)
@@ -677,7 +708,7 @@ def hard_field(board):
                         min(ext[2], gy), max(ext[3], gy))
                        if ext else (gx, gx, gy, gy))
         if ext:
-            customs.append(ext)
+            customs.append((fside, ext))
     if len(edges) < 100 or not holes or len(customs) < 2:
         raise AssertionError(
             f"build_native: hard_field read {len(edges)} edge chords, "
@@ -687,11 +718,12 @@ def hard_field(board):
     return edges, holes, customs
 
 
-def hard_ok(kind, x, y, rot, netmap, hard):
+def hard_ok(kind, x, y, rot, netmap, hard, side="F"):
     """Pads 0.6 mm off the outline centreline, bodies a full body-gap off cutout
-    rims (0.8 mm annulus + CLR) and off custom-pad copper. Boolean by design:
-    these are not clearances the manifest ledgers, they are places a part must
-    simply never be."""
+    rims (0.8 mm annulus + CLR) and off SAME-SIDE custom-pad copper (a back
+    part under a front jumper is not a collision). Boolean by design: these are
+    not clearances the manifest ledgers, they are places a part must simply
+    never be."""
     edges, holes, customs = hard
     bx = body_box(kind, x, y, rot)
     for _p, _n, px0, px1, py0, py1 in pad_rects(kind, x, y, rot, netmap):
@@ -701,7 +733,9 @@ def hard_ok(kind, x, y, rot, netmap, hard):
     for cx, cy, r in holes:
         if _rect_circle_gap(bx[0], bx[1], bx[2], bx[3], cx, cy, r + 0.8) < CLR:
             return False
-    for cx0, cx1, cy0, cy1 in customs:
+    for cside, (cx0, cx1, cy0, cy1) in customs:
+        if cside != side:
+            continue
         if _rect_gap(bx[0], bx[1], bx[2], bx[3], cx0, cx1, cy0, cy1) < BODY_GAP:
             return False
     return True
@@ -709,19 +743,20 @@ def hard_ok(kind, x, y, rot, netmap, hard):
 
 def solve(board):
     """Greedy sequential placement. Raises if any part has no legal site."""
-    fields = {SEARCH: obstacles(board)}
+    fields = {(SEARCH, "F"): obstacles(board)}
     hard = hard_field(board)
     placed = {}
-    bodies = []
+    bodies = []                        # (side, box) -- parts collide same-side only
     byref = {q[0]: q for q in PARTS}
     if sorted(byref) != sorted(PLACE_ORDER):
         raise AssertionError("build_native: PLACE_ORDER and PARTS disagree")
     for ref in PLACE_ORDER:
         _r, kind, _val, tx, ty, rot, netmap, _d = byref[ref]
         win = WINDOW.get(ref, SEARCH)
-        if win not in fields:
-            fields[win] = obstacles(board, win)
-        obst = fields[win]
+        side = SIDE.get(ref, "F")
+        if (win, side) not in fields:
+            fields[(win, side)] = obstacles(board, win, side)
+        obst = fields[(win, side)]
         if ref not in MAJORS:
             tx, ty = retarget(ref, placed) or (tx, ty)
             # a derived target can point past a wall; the wish is clamped back
@@ -741,10 +776,11 @@ def solve(board):
                     if not (win[0] < bx[0] and bx[1] < win[1]
                             and win[2] < bx[2] and bx[3] < win[3]):
                         continue
-                    if any(_rect_gap(*bx, *ob) < BODY_GAP for ob in bodies):
+                    if any(oside == side and _rect_gap(*bx, *ob) < BODY_GAP
+                           for oside, ob in bodies):
                         continue
                     g = worst_gap(kind, x, y, rr, netmap, obst)
-                    if g >= CLR and hard_ok(kind, x, y, rr, netmap, hard):
+                    if g >= CLR and hard_ok(kind, x, y, rr, netmap, hard, side):
                         best = (x, y, rr, g)
                         break
                 if best:
@@ -758,12 +794,12 @@ def solve(board):
                 "part grew. Re-run the placement study before forcing it.")
         x, y, rr, g = best
         placed[ref] = (x, y, rr, round(g, 3))
-        bodies.append(body_box(kind, x, y, rr))
+        bodies.append((side, body_box(kind, x, y, rr)))
     return placed
 
 
 # ---------------------------------------------------------------- footprint text
-def _pad(kind, pad, lx, ly, w, h, rot, net_no, net_name, ref):
+def _pad(kind, pad, lx, ly, w, h, rot, net_no, net_name, ref, side="F"):
     ang = f" {rot}" if rot else ""
     shape = "circle" if kind == "tp" else "roundrect"
     size = f"(size {w} {h})" if kind != "tp" else f"(size {w} {w})"
@@ -772,7 +808,8 @@ def _pad(kind, pad, lx, ly, w, h, rot, net_no, net_name, ref):
         # ~70% linear paste on the exposed pad; 100% floats the package at reflow
         rr += "\n\t\t\t(solder_paste_margin_ratio -0.15)"
     net = f'\n\t\t\t(net {net_no} "{net_name}")' if net_name else ""
-    layers = '"F.Cu" "F.Mask"' if kind == "tp" else '"F.Cu" "F.Mask" "F.Paste"'
+    layers = (f'"{side}.Cu" "{side}.Mask"' if kind == "tp"
+              else f'"{side}.Cu" "{side}.Mask" "{side}.Paste"')
     return f'''\t\t(pad "{pad}" smd {shape}
 \t\t\t(at {lx} {ly}{ang})
 \t\t\t{size}{rr}
@@ -783,7 +820,7 @@ def _pad(kind, pad, lx, ly, w, h, rot, net_no, net_name, ref):
 '''
 
 
-def _silk(kind, ref):
+def _silk(kind, ref, side="F"):
     """A minimal courtyard-ish silk box so the part reads on the board."""
     w, h = BODY[kind]
     hw, hh = w / 2 - 0.2, h / 2 - 0.1
@@ -798,7 +835,7 @@ def _silk(kind, ref):
 \t\t\t\t(width 0.12)
 \t\t\t\t(type solid)
 \t\t\t)
-\t\t\t(layer "F.SilkS")
+\t\t\t(layer "{side}.SilkS")
 \t\t\t(uuid "{uid(f'silk:{ref}:{a}:{b}')}")
 \t\t)
 ''')
@@ -812,7 +849,7 @@ def _silk(kind, ref):
 \t\t\t\t(type solid)
 \t\t\t)
 \t\t\t(fill no)
-\t\t\t(layer "F.SilkS")
+\t\t\t(layer "{side}.SilkS")
 \t\t\t(uuid "{uid(f'pin1:{ref}')}")
 \t\t)
 ''')
@@ -837,12 +874,16 @@ def _model(kind, ref):
 
 
 def footprint(ref, kind, val, x, y, rot, netmap, descr, netno):
+    side = SIDE.get(ref, "F")
+    # Back-side text carries (justify mirror) so it reads correctly from the
+    # back -- the idiom copied from MouseBiteLabs' own Q5.
+    fx = " (justify mirror)" if side == "B" else ""
     pads = "".join(
         _pad(kind, pad, lx, ly, w, h, rot,
-             netno.get(netmap.get(pad)), netmap.get(pad), ref)
+             netno.get(netmap.get(pad)), netmap.get(pad), ref, side)
         for pad, lx, ly, w, h in GEOM[kind])
     return f'''\t(footprint "{LIBNAME[kind]}"
-\t\t(layer "F.Cu")
+\t\t(layer "{side}.Cu")
 \t\t(uuid "{uid(f'fp:{ref}')}")
 \t\t(at {x} {y}{f" {rot}" if rot else ""})
 \t\t(descr "{descr}")
@@ -850,17 +891,17 @@ def footprint(ref, kind, val, x, y, rot, netmap, descr, netno):
 \t\t(attr smd{"" if kind != "tp" else " exclude_from_bom exclude_from_pos_files"}{" dnp" if ref in NEW_DNP else ""})
 \t\t(property "Reference" "{ref}"
 \t\t\t(at 0 -1.9 {rot if rot else 0})
-\t\t\t(layer "F.SilkS")
+\t\t\t(layer "{side}.SilkS")
 \t\t\t(uuid "{uid(f'ref:{ref}')}")
-\t\t\t(effects (font (size 0.9 1) (thickness 0.16)))
+\t\t\t(effects (font (size 0.9 1) (thickness 0.16)){fx})
 \t\t)
 \t\t(property "Value" "{val}"
 \t\t\t(at 0 1.9 {rot if rot else 0})
-\t\t\t(layer "F.Fab")
+\t\t\t(layer "{side}.Fab")
 \t\t\t(uuid "{uid(f'val:{ref}')}")
-\t\t\t(effects (font (size 0.9 1) (thickness 0.16)))
+\t\t\t(effects (font (size 0.9 1) (thickness 0.16)){fx})
 \t\t)
-{_silk(kind, ref)}{pads}\t\t(embedded_fonts no)
+{_silk(kind, ref, side)}{pads}\t\t(embedded_fonts no)
 {_model(kind, ref)}\t)
 '''
 
